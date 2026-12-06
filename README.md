@@ -45,6 +45,7 @@ Die Standard-Sprache kann in Datei [lang.js](lang.js) festgelegt werden
 
 **Speichern & Exportieren**
 - Export als PNG-Bild (inkl. Zeilen-/Spaltenzahlen und Gitterlinien, je nach Ansichtseinstellung)  
+- **Palette im PNG** (Checkbox „Palette drucken“ in der Sektion „Ansicht“): links neben dem Raster wird eine Farbkarte der im Muster tatsächlich verwendeten Farben mitgezeichnet – Farbkachel und DMC-Nummer, automatisch in mehrere Spalten aufgeteilt. Ohne bemalte Maschen bleibt der Export unverändert  
 - Export/Import als JSON-Datei, um Muster zu sichern oder weiterzugeben  
 - 💾/📂-Buttons im Header für schnellen Zugriff auf „Muster speichern"/„Muster laden", ohne die Seitenleiste öffnen zu müssen  
 - Warnhinweis beim versehentlichen Neuladen oder Verlassen der Seite, solange ungespeicherte Änderungen vorliegen  
@@ -145,6 +146,7 @@ The default language can be set in the [lang.js](lang.js) file
 
 ### **Saving & Export**
 - Export as PNG image (including row/column numbers and grid lines, depending on view settings)  
+- **Palette in the PNG** (“Print palette” checkbox in the “View” section): a color card of the colors actually used in the pattern is drawn to the left of the grid – swatch plus DMC number, split into multiple columns automatically. Without painted stitches the export stays unchanged  
 - Export/import as JSON file to save or share patterns  
 - 💾/📂 buttons in the header for quick access to "save pattern"/"load pattern" without opening the sidebar  
 - Warning when accidentally reloading or leaving the page while unsaved changes exist  

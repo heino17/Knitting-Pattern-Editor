@@ -392,6 +392,10 @@
             <input type="checkbox" id="showGridLines" checked>
             <span data-i18n="gridlines_label">Gitterlinien anzeigen</span>
           </label>
+          <label class="field field--checkbox">
+            <input type="checkbox" id="printPalette" checked>
+            <span data-i18n="print_palette_label">Palette drucken</span>
+          </label>
           <p class="panel__note" data-i18n="ansicht_note">Einstellungen gelten auch für den PNG-Export.</p>
           </div>
         </section>
@@ -457,7 +461,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.4.0';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -615,6 +619,7 @@
   const showRgbValues = document.getElementById('showRgbValues');
   const showNumbers = document.getElementById('showNumbers');
   const showGridLines = document.getElementById('showGridLines');
+  const printPalette = document.getElementById('printPalette');
   const swatchesEl = document.getElementById('swatches');
   const replaceOldColor = document.getElementById('replaceOldColor');
   const replaceNewColor = document.getElementById('replaceNewColor');
@@ -2924,6 +2929,136 @@
     return '#' + toHex(r) + toHex(g) + toHex(b);
   }
 
+  // Farbe bzw. Vorkommen zählen: liefert die im Muster tatsächlich
+  // verwendeten Farben (nur bewusst gesetzte Maschen) mit Häufigkeit,
+  // absteigend nach Anzahl sortiert. Bei Gleichstand bleibt die Reihenfolge
+  // des ersten Auftretens im Muster erhalten (sort ist stabil).
+  function collectUsedPatternColors() {
+    const counts = new Map();
+    for (let i = 0; i < state.colors.length; i++) {
+      if (!state.touched[i]) continue;
+      const hex = String(state.colors[i] || '').toLowerCase();
+      if (!/^#[0-9a-f]{6}$/.test(hex)) continue;
+      counts.set(hex, (counts.get(hex) || 0) + 1);
+    }
+    return Array.from(counts, ([hex, count]) => ({ hex, count }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  // Berechnet Aufbau und Maße der Palette-Legende für den PNG-Export:
+  // zwei bis maximal sechs Spalten, gefüllt von oben nach unten wie im
+  // Farb-Highlight-Overlay. Die Legende passt sich der Zellgröße an, damit
+  // sie neben dem Raster lesbar bleibt.
+  const LEGEND_FONT_FAMILY = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif';
+
+  function planPaletteLegend(colors, size, gridH) {
+    if (!colors.length) return null;
+
+    const measureCanvas = document.createElement('canvas');
+    const mctx = measureCanvas.getContext('2d');
+
+    const itemFont = Math.max(9, Math.min(16, Math.round(size * 0.55)));
+    const headingFont = itemFont + Math.max(1, Math.round(itemFont * 0.15));
+    const swatch = Math.max(12, Math.min(30, Math.round(size * 1.1)));
+    const itemGap = Math.max(3, Math.round(size * 0.2));
+    const itemH = swatch + itemGap;
+    const panelPad = Math.max(8, Math.min(16, Math.round(size * 0.6)));
+    const colGap = Math.max(8, Math.round(size * 0.8));
+    const swatchGap = 6;
+
+    mctx.font = itemFont + 'px ' + LEGEND_FONT_FAMILY;
+    let maxLabelW = 0;
+    const labels = colors.map(({ hex }) => {
+      const entry = (typeof nearestDmcEntry === 'function') ? nearestDmcEntry(hex) : null;
+      const label = entry && entry.code ? String(entry.code) : hex;
+      maxLabelW = Math.max(maxLabelW, mctx.measureText(label).width);
+      return label;
+    });
+    const colW = swatch + swatchGap + Math.ceil(maxLabelW) + 4;
+
+    const headerH = Math.ceil(headingFont * 1.35 + itemFont * 1.6);
+    // So viele Einträge passen in eine Spalte, ohne höher als das Raster zu werden.
+    const rowsFit = Math.max(1, Math.floor((gridH - panelPad * 2 - headerH) / itemH));
+    // Breite Spaltenzahl statt beliebig hoher Karte: bis zu 10 Spalten,
+    // damit die Legende bei vielen Farben nicht weit über das Raster hinauswächst.
+    const nCols = Math.min(10, Math.max(1, Math.ceil(colors.length / rowsFit)));
+    // Nach der Spaltenbegrenzung die Zeilenzahl so auffüllen, dass alle Farben
+    // Platz finden - die Legende darf dafür auch höher werden als das Raster.
+    const rows = Math.ceil(colors.length / nCols);
+    const width = panelPad * 2 + nCols * colW + (nCols - 1) * colGap;
+    const height = panelPad * 2 + headerH + rows * itemH;
+
+    return { width, height, itemFont, headingFont, swatch, itemH, panelPad, colGap, colW, rowsPerCol: rows, rows, labels, hexes: colors.map(c => c.hex) };
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const radius = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.arcTo(x + w, y, x + w, y + radius, radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.arcTo(x + w, y + h, x + w - radius, y + h, radius);
+    ctx.lineTo(x + radius, y + h);
+    ctx.arcTo(x, y + h, x, y + h - radius, radius);
+    ctx.lineTo(x, y + radius);
+    ctx.arcTo(x, y, x + radius, y, radius);
+    ctx.closePath();
+  }
+
+  // Zeichnet die Legende als Karte im Stil des Farb-Highlight-Overlays:
+  // Überschrift, Farbanzahl, dann je Eintrag Farbkachel + DMC-Nummer.
+  function drawPaletteLegend(ctx, plan, x, y) {
+    ctx.save();
+
+    // Karte
+    ctx.fillStyle = '#fffdf9';
+    roundRectPath(ctx, x, y, plan.width, plan.height, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#a89c86';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    let cursorY = y + plan.panelPad;
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#5e2029';
+    ctx.font = '600 ' + plan.headingFont + 'px ' + LEGEND_FONT_FAMILY;
+    ctx.fillText(t('print_palette_heading'), x + plan.panelPad, cursorY);
+    cursorY += Math.ceil(plan.headingFont * 1.35);
+
+    ctx.fillStyle = '#6b6255';
+    ctx.font = plan.itemFont + 'px ' + LEGEND_FONT_FAMILY;
+    const countText = (t('print_palette_colors') || '{n}').replace('{n}', String(plan.labels.length));
+    ctx.fillText(countText, x + plan.panelPad, cursorY);
+    cursorY += Math.ceil(plan.itemFont * 1.6);
+
+    // Einträge spaltenweise von oben nach unten füllen (wie im Overlay).
+    plan.labels.forEach((label, i) => {
+      const col = Math.floor(i / plan.rowsPerCol);
+      const row = i % plan.rowsPerCol;
+      const itemX = x + plan.panelPad + col * (plan.colW + plan.colGap);
+      const itemY = cursorY + row * plan.itemH;
+      const hex = plan.hexes ? plan.hexes[i] : null;
+
+      ctx.fillStyle = hex || '#ffffff';
+      roundRectPath(ctx, itemX, itemY, plan.swatch, plan.swatch, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#322c26';
+      ctx.font = plan.itemFont + 'px ' + LEGEND_FONT_FAMILY;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, itemX + plan.swatch + 6, itemY + plan.swatch / 2 + 0.5);
+      ctx.textBaseline = 'top';
+    });
+
+    ctx.restore();
+  }
+
   // --- Export als PNG ---
   exportPngBtn.addEventListener('click', () => {
     // Falls ein Hintergrundbild gesetzt UND aktuell sichtbar ist, muss es
@@ -2950,6 +3085,8 @@
     const BOARD_EDGE_X = 24;
     const BOARD_EDGE_Y = 16;
     const hasNotes = state.notes.length > 0;
+    const gridW = state.cols * size;
+    const gridH = state.rows * size;
     let marginX = includeNumbers ? Math.max(18, Math.round(size * 1.1)) : 0;
     let marginY = includeNumbers ? Math.max(13, Math.round(size * 0.75)) : 0;
     if (hasNotes) {
@@ -2957,13 +3094,27 @@
       marginY = Math.max(marginY, BOARD_EDGE_Y);
     }
 
-    const gridW = state.cols * size;
-    const gridH = state.rows * size;
+    // Palette links neben dem Raster: nur tatsächlich verwendete Farben.
+    // Ohne Farben im Muster entfällt die Legende, es wird dann wie bisher exportiert.
+    const legendColors = printPalette.checked ? collectUsedPatternColors() : [];
+    const legend = planPaletteLegend(legendColors, size, gridH);
+    const legendGap = legend ? Math.max(10, Math.round(size * 0.75)) : 0;
+    // Außenabstand, damit die Karte auch bei ausgeblendeten Zahlen nicht am
+    // Bildrand klebt; die Zahlenbänder (marginX/marginY) bleiben davon unberührt.
+    const outerPad = legend ? Math.max(6, Math.round(size * 0.4)) : 0;
+    const legendW = legend ? legend.width + legendGap + outerPad : 0;
+    const legendH = legend ? legend.height + outerPad * 2 : 0;
 
     const canvas = document.createElement('canvas');
-    canvas.width = gridW + marginX * 2;
-    canvas.height = gridH + marginY * 2;
+    // Höhe: Raster mit seinen Zahlenbändern, oder die Legende, falls diese
+    // höher ist (viele Farben bei kleinem Raster). Das Raster bleibt dabei
+    // immer am oberen Rand (gridY = marginY) verankert.
+    canvas.height = Math.max(gridH + marginY * 2, legendH + marginY + outerPad);
+    canvas.width = gridW + marginX * 2 + legendW;
     const ctx = canvas.getContext('2d');
+
+    const gridX = marginX + legendW;
+    const gridY = marginY;
 
     // Hintergrund
     ctx.fillStyle = '#ffffff';
@@ -2971,16 +3122,21 @@
 
     if (includeNumbers) {
       ctx.fillStyle = '#fffdf9';
-      ctx.fillRect(0, 0, canvas.width, marginY); // oben
-      ctx.fillRect(0, marginY + gridH, canvas.width, marginY); // unten
-      ctx.fillRect(0, 0, marginX, canvas.height); // links
-      ctx.fillRect(marginX + gridW, 0, marginX, canvas.height); // rechts
+      ctx.fillRect(0, gridY - marginY, canvas.width, marginY); // oben
+      ctx.fillRect(0, gridY + gridH, canvas.width, marginY); // unten
+      ctx.fillRect(gridX - marginX, 0, marginX, canvas.height); // links
+      ctx.fillRect(gridX + gridW, 0, marginX, canvas.height); // rechts
+    }
+
+    // Legende: links neben dem Raster, oben ausgerichtet.
+    if (legend) {
+      drawPaletteLegend(ctx, legend, outerPad, marginY + outerPad);
     }
 
     // Hintergrundbild: ein einziges Bild über die gesamte Rasterfläche
     // gestreckt (kein Kacheln), genau wie in der Live-Ansicht.
     if (bgImg) {
-      ctx.drawImage(bgImg, marginX, marginY, gridW, gridH);
+      ctx.drawImage(bgImg, gridX, gridY, gridW, gridH);
     }
 
     // Maschenfarben (unberührte/leere Maschen bleiben aus, wenn ein
@@ -2992,7 +3148,7 @@
         const color = state.colors[idx];
         if (bgImg && !state.touched[idx]) continue;
         ctx.fillStyle = color;
-        ctx.fillRect(marginX + c * size, marginY + r * size, size, size);
+        ctx.fillRect(gridX + c * size, gridY + r * size, size, size);
       }
     }
 
@@ -3003,8 +3159,8 @@
         ctx.strokeStyle = bold ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.15)';
         ctx.lineWidth = bold ? 2 : 1;
         ctx.beginPath();
-        ctx.moveTo(marginX + c * size, marginY);
-        ctx.lineTo(marginX + c * size, marginY + gridH);
+        ctx.moveTo(gridX + c * size, gridY);
+        ctx.lineTo(gridX + c * size, gridY + gridH);
         ctx.stroke();
       }
       for (let r = 0; r <= state.rows; r++) {
@@ -3012,8 +3168,8 @@
         ctx.strokeStyle = bold ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.15)';
         ctx.lineWidth = bold ? 2 : 1;
         ctx.beginPath();
-        ctx.moveTo(marginX, marginY + r * size);
-        ctx.lineTo(marginX + gridW, marginY + r * size);
+        ctx.moveTo(gridX, gridY + r * size);
+        ctx.lineTo(gridX + gridW, gridY + r * size);
         ctx.stroke();
       }
     }
@@ -3023,14 +3179,14 @@
       ctx.strokeStyle = '#a89c86';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(marginX, 0);
-      ctx.lineTo(marginX, canvas.height);
-      ctx.moveTo(marginX + gridW, 0);
-      ctx.lineTo(marginX + gridW, canvas.height);
-      ctx.moveTo(0, marginY);
-      ctx.lineTo(canvas.width, marginY);
-      ctx.moveTo(0, marginY + gridH);
-      ctx.lineTo(canvas.width, marginY + gridH);
+      ctx.moveTo(gridX, gridY - marginY);
+      ctx.lineTo(gridX, gridY + gridH + marginY);
+      ctx.moveTo(gridX + gridW, gridY - marginY);
+      ctx.lineTo(gridX + gridW, gridY + gridH + marginY);
+      ctx.moveTo(gridX - marginX, gridY);
+      ctx.lineTo(gridX + gridW + marginX, gridY);
+      ctx.moveTo(gridX - marginX, gridY + gridH);
+      ctx.lineTo(gridX + gridW + marginX, gridY + gridH);
       ctx.stroke();
 
       ctx.fillStyle = '#33302B';
@@ -3040,23 +3196,23 @@
 
       for (let c = 0; c < state.cols; c++) {
         if ((c + 1) % 10 !== 0) continue;
-        const x = marginX + c * size + size / 2;
-        ctx.fillText(String(c + 1), x, marginY / 2); // oben
-        ctx.fillText(String(c + 1), x, marginY + gridH + marginY / 2); // unten
+        const x = gridX + c * size + size / 2;
+        ctx.fillText(String(c + 1), x, gridY - marginY / 2); // oben
+        ctx.fillText(String(c + 1), x, gridY + gridH + marginY / 2); // unten
       }
       for (let r = 0; r < state.rows; r++) {
         if ((r + 1) % 10 !== 0) continue;
-        const y = marginY + r * size + size / 2;
-        ctx.fillText(String(r + 1), marginX / 2, y); // links
-        ctx.fillText(String(r + 1), marginX + gridW + marginX / 2, y); // rechts
+        const y = gridY + r * size + size / 2;
+        ctx.fillText(String(r + 1), gridX - marginX / 2, y); // links
+        ctx.fillText(String(r + 1), gridX + gridW + marginX / 2, y); // rechts
       }
     }
 
     // Notizzettel (falls vorhanden) über dem Muster einzeichnen. Notiz-Koordinaten
     // sind relativ zur Board-Ecke gespeichert (siehe BOARD_EDGE_X/Y oben) - daher
     // hier auf den tatsächlichen Export-Rand umrechnen.
-    const noteOffsetX = marginX - BOARD_EDGE_X;
-    const noteOffsetY = marginY - BOARD_EDGE_Y;
+    const noteOffsetX = gridX - BOARD_EDGE_X;
+    const noteOffsetY = gridY - BOARD_EDGE_Y;
     state.notes.forEach(note => {
       drawNoteOnCanvas(ctx, note, noteOffsetX, noteOffsetY);
     });

@@ -192,6 +192,9 @@ const I18N = {
     numbers_label: "Zeilen-/Spaltenzahlen anzeigen",
     gridlines_label: "Gitterlinien anzeigen",
     ansicht_note: "Einstellungen gelten auch für den PNG-Export.",
+    print_palette_label: "Palette drucken",
+    print_palette_heading: "Palette",
+    print_palette_colors: "Farben: {n}",
 
     board_aria: "Strickraster",
 
@@ -367,6 +370,9 @@ const I18N = {
     numbers_label: "Show row/column numbers",
     gridlines_label: "Show grid lines",
     ansicht_note: "Settings also apply to the PNG export.",
+    print_palette_label: "Print palette",
+    print_palette_heading: "Palette",
+    print_palette_colors: "Colors: {n}",
 
     board_aria: "Knitting grid",
 
@@ -535,6 +541,9 @@ const I18N = {
     numbers_label: "Показывать номера рядов/столбцов",
     gridlines_label: "Показывать линии сетки",
     ansicht_note: "Настройки также применяются при экспорте в PNG.",
+    print_palette_label: "Печатать палитру",
+    print_palette_heading: "Палитра",
+    print_palette_colors: "Цветов: {n}",
 
     board_aria: "Сетка для вязания",
 
@@ -703,6 +712,9 @@ const I18N = {
     numbers_label: "Mostrar números de fila/columna",
     gridlines_label: "Mostrar líneas de la cuadrícula",
     ansicht_note: "Los ajustes también se aplican a la exportación PNG.",
+    print_palette_label: "Imprimir paleta",
+    print_palette_heading: "Paleta",
+    print_palette_colors: "Colores: {n}",
 
     board_aria: "Cuadrícula de punto",
 
@@ -871,6 +883,9 @@ const I18N = {
     numbers_label: "Afficher les numéros de rangs/mailles",
     gridlines_label: "Afficher les lignes de la grille",
     ansicht_note: "Les paramètres s'appliquent aussi à l'export PNG.",
+    print_palette_label: "Imprimer la palette",
+    print_palette_heading: "Palette",
+    print_palette_colors: "Couleurs : {n}",
 
     board_aria: "Grille de tricot",
 
@@ -1039,6 +1054,9 @@ const I18N = {
     numbers_label: "行/列番号を表示",
     gridlines_label: "グリッド線を表示",
     ansicht_note: "設定はPNG書き出し時にも適用されます。",
+    print_palette_label: "パレットを印刷",
+    print_palette_heading: "パレット",
+    print_palette_colors: "色数: {n}",
 
     board_aria: "編み物グリッド",
 
@@ -1207,6 +1225,9 @@ const I18N = {
     numbers_label: "행/열 번호 표시",
     gridlines_label: "그리드 선 표시",
     ansicht_note: "설정은 PNG 내보내기에도 적용됩니다.",
+    print_palette_label: "팔레트 인쇄",
+    print_palette_heading: "팔레트",
+    print_palette_colors: "색상 수: {n}",
 
     board_aria: "뜨개질 그리드",
 
@@ -1375,6 +1396,9 @@ const I18N = {
     numbers_label: "显示行/列编号",
     gridlines_label: "显示网格线",
     ansicht_note: "设置同样适用于PNG导出。",
+    print_palette_label: "打印调色板",
+    print_palette_heading: "调色板",
+    print_palette_colors: "颜色数: {n}",
 
     board_aria: "编织网格",
 
