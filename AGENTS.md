@@ -35,7 +35,7 @@ keine Abhängigkeiten, keine Installation.
 
 ## Versionierung
 
-- `APP_VERSION` in `strickmuster.html` (nahe Zeile 464) bei jeder inhaltlichen
+- `APP_VERSION` in `strickmuster.html` (nahe Zeile 494) bei jeder inhaltlichen
   Änderung nach SemVer hochzählen: Bugfix → Patch, neue Funktion → Minor.
 - Die Version erscheint im Footer und sollte zum tatsächlichen Stand passen.
 
