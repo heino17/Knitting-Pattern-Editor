@@ -475,7 +475,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.5.1';
+  const APP_VERSION = '1.5.2';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -1338,12 +1338,20 @@
     if (pendingDeleteBtn && e.target !== pendingDeleteBtn) resetPendingDelete();
   });
 
+  function updateColorPickerTooltip() {
+    const entry = (typeof nearestDmcEntry === 'function') ? nearestDmcEntry(colorPicker.value) : null;
+    const code = (entry && entry.code != null) ? String(entry.code) : '';
+    if (colorPicker) colorPicker.title = code;
+    if (colorPickerCollapsed) colorPickerCollapsed.title = code;
+  }
+
   function updatePaletteActiveState() {
     const activeHex = colorPicker.value.toLowerCase();
     const isErasing = eraserBtn.dataset.active === 'true';
     document.querySelectorAll('.palette-swatch[data-hex]').forEach(el => {
       el.classList.toggle('is-active', !isErasing && el.dataset.hex.toLowerCase() === activeHex);
     });
+    updateColorPickerTooltip();
   }
 
   function makePaletteSwatch(hex, forHeader) {
@@ -3641,6 +3649,7 @@
   updateUndoRedoBtnState();
   buildBoard(50, 50);
   setToolMode('paint');
+  updateColorPickerTooltip();
 })();
 </script>
 </body>
