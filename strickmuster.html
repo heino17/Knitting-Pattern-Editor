@@ -300,10 +300,10 @@
             </label>
           </div>
           <label class="field">
-            <span><span data-i18n="import_levels_label">Farbstufen je Kanal</span> <output id="importLevelsOut">Aus</output></span>
-            <input type="range" id="importLevels" min="0" max="8" value="0">
+            <span><span data-i18n="import_levels_label">Max. Farben</span> <output id="importLevelsOut">Aus</output></span>
+            <input type="range" id="importLevels" min="0" max="64" value="0">
           </label>
-          <p class="panel__note" data-i18n="import_levels_note">Reduziert die Farbtiefe auf wenige, klar unterscheidbare Farbstufen statt vieler feiner Zwischentöne - je weniger Stufen, desto gröber.</p>
+          <p class="panel__note" data-i18n="import_levels_note">Begrenzt das importierte Bild auf höchstens diese Anzahl echter Farben (0 = unbegrenzt). Bei aktivem DMC- oder Farbtabellen-Abgleich wird zuerst eingerastet und danach auf die häufigsten Farben reduziert.</p>
           <label class="field field--checkbox">
             <input type="checkbox" id="importSnapPalette">
             <span data-i18n="import_snap_palette_label">Auf meine Farbtabelle einrasten</span>
@@ -479,7 +479,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.5.5';
+  const APP_VERSION = '1.6.0';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -2627,14 +2627,117 @@
 
   importLevels.addEventListener('input', refreshImportLevelsOut);
 
-  // Farbstufen-Reduktion (Posterize): rundet jeden Farbkanal auf eine von
-  // "levels" gleichmäßig verteilten Stufen zwischen 0 und 255 - weniger
-  // Stufen ergeben ein gröberes, blockigeres Ergebnis mit weniger
-  // unterschiedlichen Zwischenfarben.
-  function posterizeChannel(value, levels) {
-    if (levels < 2) return value;
-    const step = 255 / (levels - 1);
-    return Math.round(Math.round(value / step) * step);
+  // Reduziert eine Liste von RGB-Pixeln deterministisch per Median-Cut auf
+  // höchstens "maxColors" repräsentative Farben aus dem Bild selbst.
+  function reducePaletteMedianCut(pixels, maxColors) {
+    if (maxColors <= 0 || pixels.length === 0) return null;
+    if (maxColors === 1) {
+      let rs = 0, gs = 0, bs = 0;
+      for (let i = 0; i < pixels.length; i++) {
+        rs += pixels[i].r; gs += pixels[i].g; bs += pixels[i].b;
+      }
+      const n = pixels.length;
+      const single = rgbToHex(Math.round(rs / n), Math.round(gs / n), Math.round(bs / n));
+      return new Array(n).fill(single);
+    }
+
+    function channelRange(bucket) {
+      let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+      for (let i = 0; i < bucket.length; i++) {
+        const p = bucket[i];
+        if (p.r < minR) minR = p.r; if (p.r > maxR) maxR = p.r;
+        if (p.g < minG) minG = p.g; if (p.g > maxG) maxG = p.g;
+        if (p.b < minB) minB = p.b; if (p.b > maxB) maxB = p.b;
+      }
+      const rr = maxR - minR, gr = maxG - minG, br = maxB - minB;
+      if (rr >= gr && rr >= br) return { ch: 'r', range: rr };
+      if (gr >= br) return { ch: 'g', range: gr };
+      return { ch: 'b', range: br };
+    }
+
+    const buckets = [pixels.slice()];
+    while (buckets.length < maxColors) {
+      let bestIdx = -1;
+      let bestInfo = { ch: 'r', range: -1 };
+      for (let i = 0; i < buckets.length; i++) {
+        if (buckets[i].length < 2) continue;
+        const info = channelRange(buckets[i]);
+        if (info.range > bestInfo.range) {
+          bestInfo = info;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx === -1 || bestInfo.range === 0) break;
+      const bucket = buckets.splice(bestIdx, 1)[0];
+      const ch = bestInfo.ch;
+      bucket.sort((a, b) => a[ch] - b[ch]);
+      const mid = Math.floor(bucket.length / 2);
+      buckets.push(bucket.slice(0, mid), bucket.slice(mid));
+    }
+
+    const palette = buckets.map(bucket => {
+      let rs = 0, gs = 0, bs = 0;
+      for (let i = 0; i < bucket.length; i++) {
+        rs += bucket[i].r; gs += bucket[i].g; bs += bucket[i].b;
+      }
+      const n = bucket.length || 1;
+      const r = Math.round(rs / n);
+      const g = Math.round(gs / n);
+      const b = Math.round(bs / n);
+      return { r, g, b, hex: rgbToHex(r, g, b) };
+    });
+
+    return pixels.map(p => {
+      let best = palette[0];
+      let bestDist = Infinity;
+      for (let i = 0; i < palette.length; i++) {
+        const c = palette[i];
+        const dr = c.r - p.r, dg = c.g - p.g, db = c.b - p.b;
+        const d = dr * dr + dg * dg + db * db;
+        if (d < bestDist) {
+          bestDist = d;
+          best = c;
+        }
+      }
+      return best.hex;
+    });
+  }
+
+  // Bei aktivem Paletten-/DMC-Einrasten: behält die "maxColors" häufigsten
+  // eingerasteten Farben und biegt alle selteneren auf die jeweils ähnlichste
+  // der verbleibenden Farben um.
+  function reduceToTopColors(hexColors, maxColors) {
+    if (maxColors <= 0 || hexColors.length === 0) return hexColors;
+    const counts = new Map();
+    for (let i = 0; i < hexColors.length; i++) {
+      const h = hexColors[i];
+      counts.set(h, (counts.get(h) || 0) + 1);
+    }
+    if (counts.size <= maxColors) return hexColors;
+
+    const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+    const kept = sorted.slice(0, maxColors).map(([hex]) => ({ hex, ...hexToRgb(hex) }));
+    const keptSet = new Set(kept.map(k => k.hex));
+    const remap = new Map();
+
+    for (const [hex] of sorted.slice(maxColors)) {
+      if (keptSet.has(hex)) continue;
+      const p = hexToRgb(hex);
+      let bestHex = kept[0].hex;
+      let bestDist = Infinity;
+      for (let i = 0; i < kept.length; i++) {
+        const k = kept[i];
+        const dr = k.r - p.r, dg = k.g - p.g, db = k.b - p.b;
+        const d = dr * dr + dg * dg + db * db;
+        if (d < bestDist) {
+          bestDist = d;
+          bestHex = k.hex;
+        }
+      }
+      remap.set(hex, bestHex);
+    }
+
+    return hexColors.map(h => remap.get(h) || h);
   }
 
   function hexToRgb(hex) {
@@ -3025,7 +3128,7 @@
   function applyImageToGrid(img) {
     const rows = state.rows;
     const cols = state.cols;
-    const levels = Number(importLevels.value); // 0 = aus (volle Farbtiefe)
+    const maxColors = Number(importLevels.value); // 0 = aus (unbegrenzt)
     const snapToPalette = importSnapPalette.checked && paletteColors.length > 0;
     const dmcList = (typeof DMC_COLORS !== 'undefined') ? DMC_COLORS : [];
     const snapToDmc = importSnapDmc.checked && dmcList.some(c => c.active);
@@ -3046,7 +3149,7 @@
     wctx.drawImage(img, 0, 0, workW, workH);
     const data = wctx.getImageData(0, 0, workW, workH).data;
 
-    const newColors = new Array(rows * cols);
+    const rawPixels = new Array(rows * cols);
     for (let r = 0; r < rows; r++) {
       const y0 = Math.floor((r / rows) * workH);
       const y1 = Math.max(y0 + 1, Math.floor(((r + 1) / rows) * workH));
@@ -3064,24 +3167,30 @@
             count++;
           }
         }
-        let rAvg = count ? Math.round(rSum / count) : 255;
-        let gAvg = count ? Math.round(gSum / count) : 255;
-        let bAvg = count ? Math.round(bSum / count) : 255;
-
-        if (levels >= 2) {
-          rAvg = posterizeChannel(rAvg, levels);
-          gAvg = posterizeChannel(gAvg, levels);
-          bAvg = posterizeChannel(bAvg, levels);
-        }
-
-        let hex = rgbToHex(rAvg, gAvg, bAvg);
-        if (snapToPalette) {
-          hex = nearestPaletteColor(rAvg, gAvg, bAvg) || hex;
-        } else if (snapToDmc) {
-          hex = nearestDmcColor(rAvg, gAvg, bAvg) || hex;
-        }
-        newColors[r * cols + c] = hex;
+        rawPixels[r * cols + c] = {
+          r: count ? Math.round(rSum / count) : 255,
+          g: count ? Math.round(gSum / count) : 255,
+          b: count ? Math.round(bSum / count) : 255
+        };
       }
+    }
+
+    let newColors;
+    if (snapToPalette || snapToDmc) {
+      // Erst auf echte Paletten-/DMC-Farben einrasten, dann optional auf die
+      // häufigsten maxColors Farben reduzieren (seltene werden umgebogen).
+      newColors = rawPixels.map(p => {
+        const fallback = rgbToHex(p.r, p.g, p.b);
+        if (snapToPalette) return nearestPaletteColor(p.r, p.g, p.b) || fallback;
+        return nearestDmcColor(p.r, p.g, p.b) || fallback;
+      });
+      if (maxColors > 0) {
+        newColors = reduceToTopColors(newColors, maxColors);
+      }
+    } else if (maxColors > 0) {
+      newColors = reducePaletteMedianCut(rawPixels, maxColors);
+    } else {
+      newColors = rawPixels.map(p => rgbToHex(p.r, p.g, p.b));
     }
     pushUndo();
     // Jedes aus dem Bild berechnete Pixel gilt als bewusst gesetzt - auch ein
