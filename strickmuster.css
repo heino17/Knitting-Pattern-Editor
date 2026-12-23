@@ -821,6 +821,7 @@ input[type="color"] {
   margin-top: 0px;
 }
 
+.btn-row[hidden] { display: none; }
 .btn-row .btn { flex: 1; }
 
 .btn--file {
