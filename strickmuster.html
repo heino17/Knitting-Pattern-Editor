@@ -385,6 +385,16 @@
           </label>
           <button id="buildBtn" class="btn btn--primary" data-i18n="build_btn">Raster erstellen</button>
           <p class="panel__note" data-i18n="raster_note">Achtung: Ändert das Raster, werden bereits gesetzte Farben zurückgesetzt.</p>
+
+          <div class="field-label selection-heading" data-i18n="selection_label">Ausschnitt</div>
+          <div class="selection-actions">
+            <button type="button" id="selectToolBtn" class="btn btn--compact tool-btn" data-tool="select" title="Bereich auswählen (Strg+C kopieren, Strg+V einfügen)" data-i18n-title="tool_select_title">
+              <span data-i18n="tool_select_label">Auswahl</span>
+            </button>
+            <button type="button" id="cropToSelectionBtn" class="btn btn--compact" disabled data-i18n="selection_crop_btn">Als neues Raster</button>
+            <button type="button" id="exportSelectionBtn" class="btn btn--compact" disabled data-i18n="selection_export_btn">Als Datei speichern</button>
+          </div>
+          <p class="panel__note" data-i18n="selection_note">Mit „Auswahl“ einen Bereich aufziehen. Strg+C kopiert, Strg+V aktiviert das Einfügen per Klick auf die Zielzelle (leere Maschen überschreiben).</p>
           </div>
         </section>
 
@@ -481,7 +491,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.6.4';
+  const APP_VERSION = '1.7.0';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -643,6 +653,9 @@
   const importSizeHint = document.getElementById('importSizeHint');
   const exportPngBtn = document.getElementById('exportPngBtn');
   const headerExportPngBtn = document.getElementById('headerExportPngBtn');
+  const selectToolBtn = document.getElementById('selectToolBtn');
+  const cropToSelectionBtn = document.getElementById('cropToSelectionBtn');
+  const exportSelectionBtn = document.getElementById('exportSelectionBtn');
   const showGrid10 = document.getElementById('showGrid10');
   const showRgbValues = document.getElementById('showRgbValues');
   const showNumbers = document.getElementById('showNumbers');
@@ -1681,6 +1694,153 @@
     }
   }
 
+  // --- Ausschnitt auswählen, kopieren (Strg+C), einfügen (Strg+V), zuschneiden & speichern ---
+  const CLIPBOARD_KEY = 'strickmuster-clipboard-v1';
+  let activeSelection = null; // { minR, maxR, minC, maxC }
+  let clipboardClip = loadClipFromStorage();
+  let pastePending = false;
+
+  function loadClipFromStorage() {
+    try {
+      const raw = localStorage.getItem(CLIPBOARD_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !data.rows || !data.cols || !Array.isArray(data.colors)) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveClipToStorage(clip) {
+    try {
+      localStorage.setItem(CLIPBOARD_KEY, JSON.stringify(clip));
+    } catch {
+      // Speicher voll oder blockiert - interner clipboardClip bleibt nutzbar
+    }
+  }
+
+  function updateSelectionActionButtons() {
+    const hasSel = Boolean(activeSelection);
+    if (cropToSelectionBtn) cropToSelectionBtn.disabled = !hasSel;
+    if (exportSelectionBtn) exportSelectionBtn.disabled = !hasSel;
+  }
+
+  function clearActiveSelection() {
+    activeSelection = null;
+    hideSelectionOverlay();
+    updateSelectionActionButtons();
+  }
+
+  function setPastePending(pending) {
+    pastePending = Boolean(pending);
+    board.classList.toggle('board--paste-pending', pastePending);
+  }
+
+  function extractSelectionClip(sel) {
+    if (!sel) return null;
+    const rows = sel.maxR - sel.minR + 1;
+    const cols = sel.maxC - sel.minC + 1;
+    const colors = new Array(rows * cols);
+    const touched = new Array(rows * cols);
+    const splits = {};
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const srcIdx = (sel.minR + r) * state.cols + (sel.minC + c);
+        const dstIdx = r * cols + c;
+        colors[dstIdx] = state.colors[srcIdx];
+        touched[dstIdx] = Boolean(state.touched[srcIdx]);
+        const sp = state.splits[srcIdx];
+        if (sp && (sp.dir === 'tl-br' || sp.dir === 'tr-bl')) {
+          splits[dstIdx] = {
+            dir: sp.dir,
+            color2: sp.color2,
+            touched2: Boolean(sp.touched2)
+          };
+        }
+      }
+    }
+    return { rows, cols, colors, touched, splits, notes: [] };
+  }
+
+  function copyActiveSelection() {
+    if (!activeSelection) return false;
+    const clip = extractSelectionClip(activeSelection);
+    if (!clip) return false;
+    clipboardClip = clip;
+    saveClipToStorage(clip);
+    return true;
+  }
+
+  function pasteClipAt(targetR, targetC) {
+    const clip = clipboardClip || loadClipFromStorage();
+    if (!clip) return false;
+    pushUndo();
+    for (let r = 0; r < clip.rows; r++) {
+      const dstR = targetR + r;
+      if (dstR < 0 || dstR >= state.rows) continue;
+      for (let c = 0; c < clip.cols; c++) {
+        const dstC = targetC + c;
+        if (dstC < 0 || dstC >= state.cols) continue;
+        const srcIdx = r * clip.cols + c;
+        const dstIdx = dstR * state.cols + dstC;
+        const srcTouched = Array.isArray(clip.touched) ? Boolean(clip.touched[srcIdx]) : (clip.colors[srcIdx] !== EMPTY);
+        // Leere Maschen überschreiben bewusst das Zielraster
+        state.colors[dstIdx] = clip.colors[srcIdx];
+        state.touched[dstIdx] = srcTouched;
+        const sp = clip.splits && clip.splits[srcIdx];
+        if (sp && (sp.dir === 'tl-br' || sp.dir === 'tr-bl')) {
+          state.splits[dstIdx] = {
+            dir: sp.dir,
+            color2: sp.color2,
+            touched2: Boolean(sp.touched2)
+          };
+        } else {
+          delete state.splits[dstIdx];
+        }
+        if (cellEls[dstIdx]) {
+          cellEls[dstIdx].style.background = cellBg(state.colors[dstIdx], state.touched[dstIdx], state.splits[dstIdx]);
+        }
+      }
+    }
+    setPastePending(false);
+    return true;
+  }
+
+  if (selectToolBtn) {
+    selectToolBtn.addEventListener('click', () => {
+      setToolMode('select');
+    });
+  }
+  if (cropToSelectionBtn) {
+    cropToSelectionBtn.addEventListener('click', () => {
+      if (!activeSelection) return;
+      const clip = extractSelectionClip(activeSelection);
+      if (!clip) return;
+      pushUndo();
+      clearActiveSelection();
+      setPastePending(false);
+      rowsInput.value = clip.rows;
+      colsInput.value = clip.cols;
+      buildBoard(clip.rows, clip.cols, clip.colors, [], clip.touched, clip.splits);
+      setToolMode('paint');
+    });
+  }
+  if (exportSelectionBtn) {
+    exportSelectionBtn.addEventListener('click', () => {
+      if (!activeSelection) return;
+      const clip = extractSelectionClip(activeSelection);
+      if (!clip) return;
+      const blob = new Blob([JSON.stringify(clip, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'strickmuster_ausschnitt_' + clip.cols + 'x' + clip.rows + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
   // --- Notizzettel ---
   const NOTE_DEFAULT_BG = '#fff6a8';
   const NOTE_DEFAULT_TEXT = '#5c4a1e';
@@ -2228,9 +2388,15 @@
     }
     toolToggle.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tool === mode));
     if (headerToolsRow) headerToolsRow.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tool === mode));
-    board.classList.remove('board--tool-paint', 'board--tool-half-tl-br', 'board--tool-half-tr-bl', 'board--tool-area', 'board--tool-pipette');
+    if (selectToolBtn) selectToolBtn.classList.toggle('is-active', mode === 'select');
+    board.classList.remove('board--tool-paint', 'board--tool-half-tl-br', 'board--tool-half-tr-bl', 'board--tool-area', 'board--tool-pipette', 'board--tool-select');
     board.classList.add('board--tool-' + mode);
-    hideSelectionOverlay();
+    if (mode !== 'select') {
+      clearActiveSelection();
+      setPastePending(false);
+    } else {
+      hideSelectionOverlay();
+    }
   }
 
   // --- Farbe im gesamten Muster austauschen ---
@@ -2309,11 +2475,17 @@
 
     paintValue = getActiveColor();
 
-    if (toolMode === 'area') {
-      pushUndo();
+    if (toolMode === 'select' && pastePending) {
+      pasteClipAt(r, c);
+      return;
+    }
+
+    if (toolMode === 'area' || toolMode === 'select') {
+      if (toolMode === 'area') pushUndo();
       isSelecting = true;
       selStart = { r, c };
       selEnd = { r, c };
+      if (toolMode === 'select') clearActiveSelection();
       updateSelectionOverlay(r, c, r, c);
     } else {
       pushUndo();
@@ -2344,10 +2516,23 @@
     if (isPainting && paintValue) addRecentColor(paintValue);
     if (isSelecting) {
       if (selStart && selEnd) {
-        fillSelection(selStart, selEnd, paintValue, eraserBtn.dataset.active === 'true');
-        if (paintValue) addRecentColor(paintValue);
+        if (toolMode === 'select') {
+          activeSelection = {
+            minR: Math.min(selStart.r, selEnd.r),
+            maxR: Math.max(selStart.r, selEnd.r),
+            minC: Math.min(selStart.c, selEnd.c),
+            maxC: Math.max(selStart.c, selEnd.c)
+          };
+          updateSelectionOverlay(activeSelection.minR, activeSelection.minC, activeSelection.maxR, activeSelection.maxC);
+          updateSelectionActionButtons();
+        } else {
+          fillSelection(selStart, selEnd, paintValue, eraserBtn.dataset.active === 'true');
+          if (paintValue) addRecentColor(paintValue);
+          hideSelectionOverlay();
+        }
+      } else {
+        hideSelectionOverlay();
       }
-      hideSelectionOverlay();
     }
     isPainting = false;
     isSelecting = false;
@@ -2410,6 +2595,11 @@
     const active = document.activeElement;
     const inField = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
     if (inField) return;
+    if (e.key === 'Escape' && (pastePending || activeSelection)) {
+      setPastePending(false);
+      clearActiveSelection();
+      return;
+    }
     if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNoteIds.size > 0) {
       e.preventDefault();
       deleteNotes(Array.from(selectedNoteIds));
@@ -2417,7 +2607,14 @@
     }
     if (!(e.ctrlKey || e.metaKey)) return;
     const key = e.key.toLowerCase();
-    if (key === 'z' && e.shiftKey) {
+    if (key === 'c' && activeSelection) {
+      e.preventDefault();
+      copyActiveSelection();
+    } else if (key === 'v' && (clipboardClip || loadClipFromStorage())) {
+      e.preventDefault();
+      setToolMode('select');
+      setPastePending(true);
+    } else if (key === 'z' && e.shiftKey) {
       e.preventDefault();
       redo();
     } else if (key === 'z') {

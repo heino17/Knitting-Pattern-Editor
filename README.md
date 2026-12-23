@@ -28,6 +28,7 @@ Die Standard-Sprache kann in Datei [lang.js](lang.js) festgelegt werden
 - **Stift**: einzelne Maschen anklicken oder durch Ziehen mehrere am Stück einfärben  
 - **Halbzelle `\` und `/`**: eine Zelle diagonal von links oben nach rechts unten (`\`) oder von rechts oben nach links unten (`/`) teilen und jede Dreieckshälfte separat einfärben (inkl. Pipette, Farbe austauschen, Paletten-Highlight, Rückgängig/Wiederherstellen, Speichern/Laden und PNG-Export)  
 - **Bereich**: rechteckigen Bereich aufziehen und auf einmal füllen  
+- **Ausschnitt (in der Raster-Sektion)**: Bereich markieren, per `Strg+C` / `Strg+V` kopieren und in ein anderes (auch kleineres) Raster einfügen (inkl. Halbzellen, leere Maschen überschreiben), oder direkt **als neues Raster** zuschneiden bzw. **als Datei speichern**  
 - **Pipette**: Farbe aus dem Muster aufnehmen (z. B. aus einem importierten Foto) und als aktuelle Farbe übernehmen  
 - Passende Mauszeiger für Stift und Pipette  
 - Radiergummi zum gezielten Löschen einzelner Maschen oder Bereiche  
@@ -130,6 +131,7 @@ The default language can be set in the [lang.js](lang.js) file
 - **Pen**: click individual stitches or drag to color multiple at once  
 - **Half cell `\` and `/`**: split a cell diagonally from top-left to bottom-right (`\`) or top-right to bottom-left (`/`) and color each triangle separately (including eyedropper, replace color, palette highlight, undo/redo, save/load, and PNG export)  
 - **Area**: draw a rectangular selection and fill it in one step  
+- **Selection (in the Grid section)**: select an area, copy/paste it into another (even smaller) grid via `Ctrl+C` / `Ctrl+V` (including half cells, empty stitches overwrite), or directly crop it **as a new grid** or **save it as a file**  
 - **Eyedropper**: pick a color from the pattern (e.g., from an imported photo) and set it as the current color  
 - Matching mouse cursors for pen and eyedropper  
 - Eraser for targeted removal of individual stitches or areas  

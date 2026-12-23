@@ -824,6 +824,39 @@ input[type="color"] {
 .btn-row[hidden] { display: none; }
 .btn-row .btn { flex: 1; }
 
+.selection-heading {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+.btn--compact {
+  width: auto;
+  flex: 1 1 auto;
+  margin-bottom: 0;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.selection-actions .tool-btn {
+  flex-direction: row;
+  padding: 5px 8px;
+  font-size: 11px;
+  min-width: 0;
+}
+.board--tool-select {
+  cursor: crosshair;
+}
+.board--tool-select.board--paste-pending {
+  cursor: copy;
+}
+
 .btn--file {
   display: flex;
   align-items: center;
