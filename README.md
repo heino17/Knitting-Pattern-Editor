@@ -26,6 +26,7 @@ Die Standard-Sprache kann in Datei [lang.js](lang.js) festgelegt werden
 
 **Werkzeuge**
 - **Stift**: einzelne Maschen anklicken oder durch Ziehen mehrere am Stück einfärben  
+- **Halbzelle `\` und `/`**: eine Zelle diagonal von links oben nach rechts unten (`\`) oder von rechts oben nach links unten (`/`) teilen und jede Dreieckshälfte separat einfärben (inkl. Pipette, Farbe austauschen, Paletten-Highlight, Rückgängig/Wiederherstellen, Speichern/Laden und PNG-Export)  
 - **Bereich**: rechteckigen Bereich aufziehen und auf einmal füllen  
 - **Pipette**: Farbe aus dem Muster aufnehmen (z. B. aus einem importierten Foto) und als aktuelle Farbe übernehmen  
 - Passende Mauszeiger für Stift und Pipette  
@@ -127,6 +128,7 @@ The default language can be set in the [lang.js](lang.js) file
 
 ### **Tools**
 - **Pen**: click individual stitches or drag to color multiple at once  
+- **Half cell `\` and `/`**: split a cell diagonally from top-left to bottom-right (`\`) or top-right to bottom-left (`/`) and color each triangle separately (including eyedropper, replace color, palette highlight, undo/redo, save/load, and PNG export)  
 - **Area**: draw a rectangular selection and fill it in one step  
 - **Eyedropper**: pick a color from the pattern (e.g., from an imported photo) and set it as the current color  
 - Matching mouse cursors for pen and eyedropper  

@@ -114,6 +114,12 @@
       <button type="button" class="header-tools-row__btn tool-btn is-active" id="headerToolPaint" data-tool="paint" title="Stift (freihand malen)" data-i18n-title="tool_paint_title" aria-label="Stift" data-i18n-aria-label="tool_paint_label">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5 19 8.5 8.5 19 4 20z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       </button>
+      <button type="button" class="header-tools-row__btn tool-btn" id="headerToolHalfTlBr" data-tool="half-tl-br" title="Halbzelle diagonal (\)" data-i18n-title="tool_half_tl_br_title" aria-label="Halbzelle \" data-i18n-aria-label="tool_half_tl_br_label">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="4,4 20,20 4,20" fill="currentColor" opacity="0.45"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+      <button type="button" class="header-tools-row__btn tool-btn" id="headerToolHalfTrBl" data-tool="half-tr-bl" title="Halbzelle diagonal (/)" data-i18n-title="tool_half_tr_bl_title" aria-label="Halbzelle /" data-i18n-aria-label="tool_half_tr_bl_label">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="20,4 20,20 4,20" fill="currentColor" opacity="0.45"/><line x1="20" y1="4" x2="4" y2="20" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
       <button type="button" class="header-tools-row__btn tool-btn" id="headerToolArea" data-tool="area" title="Bereich auswählen und füllen" data-i18n-title="tool_area_title" aria-label="Bereich" data-i18n-aria-label="tool_area_label">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.5"/></svg>
       </button>
@@ -188,6 +194,14 @@
             <button type="button" class="tool-btn is-active" data-tool="paint" title="Stift (freihand malen)" data-i18n-title="tool_paint_title">
               <svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5 19 8.5 8.5 19 4 20z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
               <span data-i18n="tool_paint_label">Stift</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="half-tl-br" title="Halbzelle diagonal (\)" data-i18n-title="tool_half_tl_br_title">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="4,4 20,20 4,20" fill="currentColor" opacity="0.45"/><line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span data-i18n="tool_half_tl_br_label">Halb \</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="half-tr-bl" title="Halbzelle diagonal (/)" data-i18n-title="tool_half_tr_bl_title">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="20,4 20,20 4,20" fill="currentColor" opacity="0.45"/><line x1="20" y1="4" x2="4" y2="20" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span data-i18n="tool_half_tr_bl_label">Halb /</span>
             </button>
             <button type="button" class="tool-btn" data-tool="area" title="Bereich auswählen und füllen" data-i18n-title="tool_area_title">
               <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.5"/></svg>
@@ -461,7 +475,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.4.1';
+  const APP_VERSION = '1.5.0';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -680,11 +694,74 @@
   // einstellbare Zell-Hintergrundfarbe von bewusst weiß gefärbten Zellen
   // unterscheidbar. Jede berührte (bewusst bemalte) Zelle - auch wenn sie
   // zufällig #ffffff ist - wird immer mit ihrem echten Farbwert gesetzt.
-  function cellBg(color, touched) {
+  function cellHalfCssColor(color, touched) {
+    if (!touched) {
+      return (state.backgroundImage && state.backgroundImageVisible) ? 'transparent' : 'var(--cell-empty)';
+    }
+    return color;
+  }
+  function cellBg(color, touched, split) {
+    if (split && (split.dir === 'tl-br' || split.dir === 'tr-bl')) {
+      const c1 = cellHalfCssColor(color, touched);
+      const c2 = cellHalfCssColor(split.color2, split.touched2);
+      const gradDir = split.dir === 'tl-br' ? 'to top right' : 'to bottom right';
+      return 'linear-gradient(' + gradDir + ', ' + c1 + ' 50%, ' + c2 + ' 50%)';
+    }
     if (!touched) {
       return (state.backgroundImage && state.backgroundImageVisible) ? 'transparent' : '';
     }
     return color;
+  }
+  function cloneSplits(splits) {
+    const out = {};
+    if (!splits || typeof splits !== 'object') return out;
+    for (const k of Object.keys(splits)) {
+      const s = splits[k];
+      if (!s || (s.dir !== 'tl-br' && s.dir !== 'tr-bl')) continue;
+      out[k] = {
+        dir: s.dir,
+        color2: typeof s.color2 === 'string' ? s.color2 : EMPTY,
+        touched2: Boolean(s.touched2)
+      };
+    }
+    return out;
+  }
+  function normalizeSplits(splits, maxLen) {
+    const out = {};
+    if (!splits || typeof splits !== 'object') return out;
+    for (const k of Object.keys(splits)) {
+      const idx = parseInt(k, 10);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= maxLen) continue;
+      const s = splits[k];
+      if (!s || (s.dir !== 'tl-br' && s.dir !== 'tr-bl')) continue;
+      out[idx] = {
+        dir: s.dir,
+        color2: typeof s.color2 === 'string' ? s.color2 : EMPTY,
+        touched2: Boolean(s.touched2)
+      };
+    }
+    return out;
+  }
+  // Bestimmt anhand der Mausposition innerhalb einer Zelle, welche Dreieckshälfte
+  // getroffen wurde: 1 = untere-linke (bei '\') bzw. obere-linke (bei '/'),
+  // 2 = obere-rechte (bei '\') bzw. untere-rechte (bei '/').
+  function getSplitHalfFromPoint(cell, dir, clientX, clientY) {
+    const rect = cell.getBoundingClientRect();
+    const w = rect.width || 1;
+    const h = rect.height || 1;
+    const u = (clientX - rect.left) / w;
+    const v = (clientY - rect.top) / h;
+    if (dir === 'tl-br') {
+      return v >= u ? 1 : 2;
+    }
+    return (u + v) <= 1 ? 1 : 2;
+  }
+  function getColorAtPointer(cell, idx, clientX, clientY) {
+    const split = state.splits[idx];
+    if (!split) return { color: state.colors[idx], touched: state.touched[idx] };
+    const half = getSplitHalfFromPoint(cell, split.dir, clientX, clientY);
+    if (half === 2) return { color: split.color2, touched: split.touched2 };
+    return { color: state.colors[idx], touched: state.touched[idx] };
   }
   const RECENT_KEY = 'strickmuster-recent-colors-v1';
   const PALETTE_KEY = 'strickmuster-farbtabelle-v1';
@@ -720,7 +797,7 @@
     return entry ? 'DMC ' + entry.code : colorDisplayValue(hex);
   }
 
-  let state = { rows: 50, cols: 50, colors: [], touched: [], notes: [], backgroundImage: null, backgroundImageVisible: true, backgroundImageOffsetX: 0, backgroundImageOffsetY: 0 };
+  let state = { rows: 50, cols: 50, colors: [], touched: [], splits: {}, notes: [], backgroundImage: null, backgroundImageVisible: true, backgroundImageOffsetX: 0, backgroundImageOffsetY: 0 };
   let cellEls = [];
   let isPainting = false;
   let paintValue = null; // Farbe, die während des Ziehens verwendet wird
@@ -772,7 +849,7 @@
   let hasUnsavedChanges = false;
 
   function snapshot() {
-    return { rows: state.rows, cols: state.cols, colors: state.colors.slice(), touched: state.touched.slice(), notes: state.notes.map(n => ({ ...n })) };
+    return { rows: state.rows, cols: state.cols, colors: state.colors.slice(), touched: state.touched.slice(), splits: cloneSplits(state.splits), notes: state.notes.map(n => ({ ...n })) };
   }
 
   function pushUndo() {
@@ -788,7 +865,7 @@
     redoStack.push(snapshot());
     if (redoStack.length > UNDO_LIMIT) redoStack.shift();
     const prev = undoStack.pop();
-    buildBoard(prev.rows, prev.cols, prev.colors, prev.notes, prev.touched);
+    buildBoard(prev.rows, prev.cols, prev.colors, prev.notes, prev.touched, prev.splits);
     rowsInput.value = prev.rows;
     colsInput.value = prev.cols;
     updateUndoRedoBtnState();
@@ -799,7 +876,7 @@
     undoStack.push(snapshot());
     if (undoStack.length > UNDO_LIMIT) undoStack.shift();
     const next = redoStack.pop();
-    buildBoard(next.rows, next.cols, next.colors, next.notes, next.touched);
+    buildBoard(next.rows, next.cols, next.colors, next.notes, next.touched, next.splits);
     rowsInput.value = next.rows;
     colsInput.value = next.cols;
     updateUndoRedoBtnState();
@@ -814,7 +891,7 @@
     if (headerSidebarRedoBtn) headerSidebarRedoBtn.disabled = redoStack.length === 0;
   }
 
-  function buildBoard(rows, cols, colors, notes, touched) {
+  function buildBoard(rows, cols, colors, notes, touched, splits) {
     state.rows = rows;
     state.cols = cols;
     state.colors = colors || newColorArray(rows, cols);
@@ -828,6 +905,7 @@
     } else {
       state.touched = state.colors.map(c => c !== EMPTY);
     }
+    state.splits = normalizeSplits(splits, state.colors.length);
     // notes nur ersetzen, wenn explizit übergeben (z.B. bei Undo/Redo/Import) -
     // beim reinen Raster-Größe-ändern (buildBtn) bleiben bestehende Notizen sonst erhalten,
     // dort wird "notes" nicht mitgegeben, daher expliziter Parameter-Check:
@@ -864,7 +942,7 @@
         const cell = document.createElement('div');
         cell.className = 'cell';
         cell.dataset.idx = idx;
-        cell.style.background = cellBg(state.colors[idx], state.touched[idx]);
+        cell.style.background = cellBg(state.colors[idx], state.touched[idx], state.splits[idx]);
         if ((c + 1) % 10 === 0) cell.classList.add('cell--edge-v');
         if ((r + 1) % 10 === 0) cell.classList.add('cell--edge-h');
         frag.appendChild(cell);
@@ -935,11 +1013,40 @@
     renderNotes();
   }
 
-  function paintCell(cell, color, erasing) {
+  function paintCell(cell, color, erasing, splitDir, clientX, clientY) {
     const idx = Number(cell.dataset.idx);
+    if (erasing) {
+      state.colors[idx] = color;
+      state.touched[idx] = false;
+      delete state.splits[idx];
+      cell.style.background = cellBg(color, false, null);
+      return;
+    }
+    if (splitDir === 'tl-br' || splitDir === 'tr-bl') {
+      let split = state.splits[idx];
+      if (!split || split.dir !== splitDir) {
+        split = {
+          dir: splitDir,
+          color2: state.colors[idx],
+          touched2: state.touched[idx]
+        };
+        state.splits[idx] = split;
+      }
+      const half = getSplitHalfFromPoint(cell, splitDir, clientX, clientY);
+      if (half === 2) {
+        split.color2 = color;
+        split.touched2 = true;
+      } else {
+        state.colors[idx] = color;
+        state.touched[idx] = true;
+      }
+      cell.style.background = cellBg(state.colors[idx], state.touched[idx], split);
+      return;
+    }
     state.colors[idx] = color;
-    state.touched[idx] = !erasing;
-    cell.style.background = cellBg(color, state.touched[idx]);
+    state.touched[idx] = true;
+    delete state.splits[idx];
+    cell.style.background = cellBg(color, true, null);
   }
 
   function getActiveColor() {
@@ -1003,12 +1110,16 @@
   function collectGridColors() {
     const seen = new Set();
     const result = [];
-    for (let i = 0; i < state.colors.length; i++) {
-      if (!state.touched[i]) continue;
-      const hex = state.colors[i].toLowerCase();
-      if (seen.has(hex)) continue;
+    function pushColor(c) {
+      const hex = String(c).toLowerCase();
+      if (seen.has(hex)) return;
       seen.add(hex);
-      result.push(state.colors[i]);
+      result.push(c);
+    }
+    for (let i = 0; i < state.colors.length; i++) {
+      if (state.touched[i]) pushColor(state.colors[i]);
+      const split = state.splits[i];
+      if (split && split.touched2) pushColor(split.color2);
     }
     return result;
   }
@@ -1255,8 +1366,10 @@
     const target = String(hex).toLowerCase();
     let count = 0;
     for (let i = 0; i < state.colors.length; i++) {
-      if (!state.touched[i]) continue;
-      if (String(state.colors[i]).toLowerCase() === target) {
+      const split = state.splits[i];
+      const match1 = state.touched[i] && String(state.colors[i]).toLowerCase() === target;
+      const match2 = split && split.touched2 && String(split.color2).toLowerCase() === target;
+      if (match1 || match2) {
         count++;
         if (cellEls[i]) cellEls[i].classList.add('is-palette-highlight');
       }
@@ -1524,7 +1637,8 @@
         const idx = r * cols + c;
         state.colors[idx] = color;
         state.touched[idx] = !erasing;
-        if (cellEls[idx]) cellEls[idx].style.background = cellBg(color, state.touched[idx]);
+        delete state.splits[idx];
+        if (cellEls[idx]) cellEls[idx].style.background = cellBg(color, state.touched[idx], null);
       }
     }
   }
@@ -1961,8 +2075,9 @@
     // Aktualisiert bereits im DOM vorhandene Zellen, deren Inline-Hintergrund
     // noch aus der Zeit vor dem Setzen/Entfernen des Hintergrundbilds stammt.
     for (let idx = 0; idx < state.colors.length; idx++) {
-      if (!state.touched[idx] && cellEls[idx]) {
-        cellEls[idx].style.background = cellBg(state.colors[idx], false);
+      const split = state.splits[idx];
+      if ((!state.touched[idx] || (split && !split.touched2)) && cellEls[idx]) {
+        cellEls[idx].style.background = cellBg(state.colors[idx], state.touched[idx], split);
       }
     }
   }
@@ -2075,7 +2190,7 @@
     }
     toolToggle.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tool === mode));
     if (headerToolsRow) headerToolsRow.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tool === mode));
-    board.classList.remove('board--tool-paint', 'board--tool-area', 'board--tool-pipette');
+    board.classList.remove('board--tool-paint', 'board--tool-half-tl-br', 'board--tool-half-tr-bl', 'board--tool-area', 'board--tool-pipette');
     board.classList.add('board--tool-' + mode);
     hideSelectionOverlay();
   }
@@ -2087,7 +2202,11 @@
     const newHex = newColor.toLowerCase();
     if (oldHex === newHex) return;
 
-    const hasMatch = state.colors.some(c => c.toLowerCase() === oldHex);
+    const hasMatch = state.colors.some((c, idx) => {
+      if (c.toLowerCase() === oldHex) return true;
+      const split = state.splits[idx];
+      return split && split.touched2 && split.color2.toLowerCase() === oldHex;
+    });
     if (!hasMatch) {
       alert(t('replace_none_found'));
       return;
@@ -2095,10 +2214,23 @@
 
     pushUndo();
     for (let idx = 0; idx < state.colors.length; idx++) {
+      const split = state.splits[idx];
+      let changed = false;
       if (state.colors[idx].toLowerCase() === oldHex) {
         state.colors[idx] = newColor;
         state.touched[idx] = !erasing;
-        if (cellEls[idx]) cellEls[idx].style.background = cellBg(newColor, state.touched[idx]);
+        changed = true;
+      }
+      if (split && split.color2.toLowerCase() === oldHex) {
+        split.color2 = newColor;
+        split.touched2 = !erasing;
+        changed = true;
+      }
+      if (changed) {
+        if (erasing && !state.touched[idx] && (!split || !split.touched2)) {
+          delete state.splits[idx];
+        }
+        if (cellEls[idx]) cellEls[idx].style.background = cellBg(state.colors[idx], state.touched[idx], state.splits[idx]);
       }
     }
     if (newColor !== EMPTY) addRecentColor(newColor);
@@ -2111,7 +2243,7 @@
     const { idx, r, c } = cellRC(cell);
 
     if (pickingOldColor) {
-      replaceOldColor.value = state.colors[idx];
+      replaceOldColor.value = getColorAtPointer(cell, idx, e.clientX, e.clientY).color;
       pickingOldColor = false;
       pickOldColorBtn.classList.remove('is-active');
       board.classList.toggle('board--tool-pipette', toolMode === 'pipette');
@@ -2119,19 +2251,19 @@
     }
 
     if (pickingPaletteColor) {
-      const picked = state.colors[idx];
-      if (state.touched[idx]) {
-        paletteNewColor.value = picked;
-        addToPalette(picked);
+      const picked = getColorAtPointer(cell, idx, e.clientX, e.clientY);
+      if (picked.touched) {
+        paletteNewColor.value = picked.color;
+        addToPalette(picked.color);
       }
       return;
     }
 
     if (toolMode === 'pipette') {
-      const picked = state.colors[idx];
-      colorPicker.value = picked;
-      if (colorPickerCollapsed) colorPickerCollapsed.value = picked;
-      if (state.touched[idx]) addRecentColor(picked);
+      const picked = getColorAtPointer(cell, idx, e.clientX, e.clientY);
+      colorPicker.value = picked.color;
+      if (colorPickerCollapsed) colorPickerCollapsed.value = picked.color;
+      if (picked.touched) addRecentColor(picked.color);
       setEraserActive(false);
       setToolMode('paint');
       return;
@@ -2148,7 +2280,8 @@
     } else {
       pushUndo();
       isPainting = true;
-      paintCell(cell, paintValue, eraserBtn.dataset.active === 'true');
+      const splitDir = toolMode === 'half-tl-br' ? 'tl-br' : (toolMode === 'half-tr-bl' ? 'tr-bl' : null);
+      paintCell(cell, paintValue, eraserBtn.dataset.active === 'true', splitDir, e.clientX, e.clientY);
     }
     board.setPointerCapture(e.pointerId);
   });
@@ -2160,7 +2293,8 @@
     if (!cell) return;
 
     if (isPainting) {
-      paintCell(cell, paintValue, eraserBtn.dataset.active === 'true');
+      const splitDir = toolMode === 'half-tl-br' ? 'tl-br' : (toolMode === 'half-tr-bl' ? 'tr-bl' : null);
+      paintCell(cell, paintValue, eraserBtn.dataset.active === 'true', splitDir, e.clientX, e.clientY);
     } else if (isSelecting) {
       const { r, c } = cellRC(cell);
       selEnd = { r, c };
@@ -2415,7 +2549,7 @@
         state.backgroundImageOffsetY = (typeof data.backgroundImageOffsetY === 'number') ? data.backgroundImageOffsetY : 0;
         if (bgImageOffsetXInput) bgImageOffsetXInput.value = String(state.backgroundImageOffsetX);
         if (bgImageOffsetYInput) bgImageOffsetYInput.value = String(state.backgroundImageOffsetY);
-        buildBoard(data.rows, data.cols, data.colors, normalizeNotes(data.notes), data.touched);
+        buildBoard(data.rows, data.cols, data.colors, normalizeNotes(data.notes), data.touched, data.splits);
         hasUnsavedChanges = false;
         lastPatternFileName = file.name || lastPatternFileName;
       } catch (err) {
@@ -2935,11 +3069,19 @@
   // des ersten Auftretens im Muster erhalten (sort ist stabil).
   function collectUsedPatternColors() {
     const counts = new Map();
+    function addCount(c, weight) {
+      const hex = String(c || '').toLowerCase();
+      if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+      counts.set(hex, (counts.get(hex) || 0) + weight);
+    }
     for (let i = 0; i < state.colors.length; i++) {
-      if (!state.touched[i]) continue;
-      const hex = String(state.colors[i] || '').toLowerCase();
-      if (!/^#[0-9a-f]{6}$/.test(hex)) continue;
-      counts.set(hex, (counts.get(hex) || 0) + 1);
+      const split = state.splits[i];
+      if (split) {
+        if (state.touched[i]) addCount(state.colors[i], 0.5);
+        if (split.touched2) addCount(split.color2, 0.5);
+      } else if (state.touched[i]) {
+        addCount(state.colors[i], 1);
+      }
     }
     return Array.from(counts, ([hex, count]) => ({ hex, count }))
       .sort((a, b) => b.count - a.count);
@@ -3145,10 +3287,33 @@
     for (let r = 0; r < state.rows; r++) {
       for (let c = 0; c < state.cols; c++) {
         const idx = r * state.cols + c;
+        const x = gridX + c * size;
+        const y = gridY + r * size;
+        const split = state.splits[idx];
+        if (split) {
+          const drawTri = (pts, color, touched) => {
+            if (bgImg && !touched) return;
+            ctx.fillStyle = touched ? color : EMPTY;
+            ctx.beginPath();
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            ctx.lineTo(pts[1][0], pts[1][1]);
+            ctx.lineTo(pts[2][0], pts[2][1]);
+            ctx.closePath();
+            ctx.fill();
+          };
+          if (split.dir === 'tl-br') {
+            drawTri([[x, y], [x, y + size], [x + size, y + size]], state.colors[idx], state.touched[idx]);
+            drawTri([[x, y], [x + size, y], [x + size, y + size]], split.color2, split.touched2);
+          } else {
+            drawTri([[x, y], [x + size, y], [x, y + size]], state.colors[idx], state.touched[idx]);
+            drawTri([[x + size, y], [x + size, y + size], [x, y + size]], split.color2, split.touched2);
+          }
+          continue;
+        }
         const color = state.colors[idx];
         if (bgImg && !state.touched[idx]) continue;
         ctx.fillStyle = color;
-        ctx.fillRect(gridX + c * size, gridY + r * size, size, size);
+        ctx.fillRect(x, y, size, size);
       }
     }
 
