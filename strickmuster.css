@@ -1353,7 +1353,11 @@ input[type="color"] {
   touch-action: none;
 }
 .palette-swatch:hover { transform: scale(1.08); }
-.palette-swatch.is-active { outline: 2px solid var(--wine); outline-offset: 1px; }
+.palette-swatch.is-active {
+  outline: 2px solid #e00000;
+  outline-offset: 1px;
+  border-color: #e00000;
+}
 
 /* Manuelles Umsortieren per Ziehen */
 .palette-swatch.is-dragging { opacity: 0.4; cursor: move; }

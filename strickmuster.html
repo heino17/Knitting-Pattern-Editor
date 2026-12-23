@@ -475,7 +475,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.5.0';
+  const APP_VERSION = '1.5.1';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -601,9 +601,15 @@
     // Eingeklappter Picker -> Haupt-Picker
     colorPickerCollapsed.addEventListener('input', () => {
       colorPicker.value = colorPickerCollapsed.value;
+      updatePaletteActiveState();
     });
     // Haupt-Picker -> eingeklappter Picker (deckt manuelle Auswahl im Hauptpicker ab)
-    colorPicker.addEventListener('input', () => { colorPickerCollapsed.value = colorPicker.value; });
+    colorPicker.addEventListener('input', () => {
+      colorPickerCollapsed.value = colorPicker.value;
+      updatePaletteActiveState();
+    });
+  } else {
+    colorPicker.addEventListener('input', updatePaletteActiveState);
   }
   const eraserBtn = document.getElementById('eraserBtn');
   const toolToggle = document.getElementById('toolToggle');
@@ -1332,6 +1338,14 @@
     if (pendingDeleteBtn && e.target !== pendingDeleteBtn) resetPendingDelete();
   });
 
+  function updatePaletteActiveState() {
+    const activeHex = colorPicker.value.toLowerCase();
+    const isErasing = eraserBtn.dataset.active === 'true';
+    document.querySelectorAll('.palette-swatch[data-hex]').forEach(el => {
+      el.classList.toggle('is-active', !isErasing && el.dataset.hex.toLowerCase() === activeHex);
+    });
+  }
+
   function makePaletteSwatch(hex, forHeader) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1339,7 +1353,7 @@
     b.style.background = hex;
     b.title = forHeader ? colorDisplayValue(hex) : dmcDisplayValue(hex);
     b.dataset.hex = hex;
-    b.classList.toggle('is-active', !forHeader && colorPicker.value.toLowerCase() === hex.toLowerCase() && eraserBtn.dataset.active !== 'true');
+    b.classList.toggle('is-active', colorPicker.value.toLowerCase() === hex.toLowerCase() && eraserBtn.dataset.active !== 'true');
     b.addEventListener('click', () => activatePaletteColor(hex));
     attachPaletteDrag(b, hex);
 
@@ -2456,6 +2470,7 @@
       headerEraserBtn.dataset.active = String(active);
       headerEraserBtn.classList.toggle('is-active', active);
     }
+    updatePaletteActiveState();
   }
 
   eraserBtn.addEventListener('click', () => {
