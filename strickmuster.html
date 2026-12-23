@@ -318,14 +318,14 @@
           </label>
           <p class="panel__note" data-i18n="import_snap_dmc_note">Jede Masche bekommt die ähnlichste Farbe aus der hinterlegten DMC-Garnfarbtabelle. Schließt sich mit „Auf meine Farbtabelle einrasten" gegenseitig aus.</p>
           <p class="panel__note"><span data-i18n="import_note_before">Das Bild wird auf das aktuelle Raster (</span><span id="importSizeHint">50 × 50</span><span data-i18n="import_note_after">, Breite × Höhe) gestreckt und in Pixelfarben umgesetzt.</span></p>
-          <div class="btn-row">
+          <div class="btn-row" hidden>
             <button id="exportJsonBtn" class="btn" data-i18n="export_json_btn">Muster speichern</button>
             <label class="btn btn--file">
               <span data-i18n="import_json_btn">Muster laden</span>
               <input type="file" id="importJsonInput" accept="application/json" hidden>
             </label>
           </div>
-          <button id="exportPngBtn" class="btn btn--primary" data-i18n="export_png_btn">Als PNG exportieren</button>
+          <button id="exportPngBtn" class="btn btn--primary" data-i18n="export_png_btn" hidden>Als PNG exportieren</button>
           </div>
         </section>
 
@@ -481,7 +481,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.6.2';
+  const APP_VERSION = '1.6.3';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
