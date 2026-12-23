@@ -177,7 +177,9 @@
         <section class="panel__group panel__group--pinned panel__group--current-color" id="group-aktuelle-farbe">
           <label class="field field--inline field--current-color">
             <span data-i18n="current_color_label">Aktuelle Farbe</span>
-            <input type="color" id="colorPicker" value="#effcff">
+            <span class="color-picker-wrap" id="colorPickerWrap">
+              <input type="color" id="colorPicker" value="#effcff">
+            </span>
           </label>
           <label class="field">
             <span><span data-i18n="cellsize_label">Zellgröße</span> <output id="cellSizeOut">20</output>&nbsp;px</span>
@@ -475,7 +477,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.5.2';
+  const APP_VERSION = '1.5.3';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -1338,10 +1340,14 @@
     if (pendingDeleteBtn && e.target !== pendingDeleteBtn) resetPendingDelete();
   });
 
+  const colorPickerWrap = document.getElementById('colorPickerWrap');
   function updateColorPickerTooltip() {
     const entry = (typeof nearestDmcEntry === 'function') ? nearestDmcEntry(colorPicker.value) : null;
     const code = (entry && entry.code != null) ? String(entry.code) : '';
-    if (colorPicker) colorPicker.title = code;
+    if (colorPickerWrap) {
+      colorPickerWrap.dataset.dmcTooltip = code;
+    }
+    if (colorPicker) colorPicker.removeAttribute('title');
     if (colorPickerCollapsed) colorPickerCollapsed.title = code;
   }
 
