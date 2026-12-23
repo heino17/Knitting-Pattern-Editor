@@ -58,6 +58,7 @@
       </div>
     </div>
     <div class="header-undo-redo header-undo-redo--sidebar-open" id="headerSidebarUndoRedo" role="group" aria-label="Rückgängig / Wiederherstellen" data-i18n-aria-label="header_undo_redo_aria" hidden>
+      <button type="button" id="headerExportPngBtn" class="header-undo-redo__btn header-undo-redo__btn--text" title="Als PNG exportieren" data-i18n-title="export_png_btn" aria-label="Als PNG exportieren" data-i18n-aria-label="export_png_btn">PNG</button>
       <a href="edit_dmc_colors.html" id="headerEditDmcColorsLink" class="header-undo-redo__btn header-undo-redo__btn--link" target="dmc-color-editor" title="DMC-Farbtabelle bearbeiten" data-i18n-title="edit_dmc_colors_link_title" aria-label="DMC-Farbtabelle bearbeiten" data-i18n-aria-label="edit_dmc_colors_link_title"><span aria-hidden="true">✏️</span></a>
       <button type="button" id="headerSidebarUndoBtn" class="header-undo-redo__btn" disabled title="Strg+Z" data-i18n-title="undo_title" aria-label="Rückgängig" data-i18n-aria-label="undo_btn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -480,7 +481,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.6.1';
+  const APP_VERSION = '1.6.2';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -641,6 +642,7 @@
   const headerEditDmcColorsLink = document.getElementById('headerEditDmcColorsLink');
   const importSizeHint = document.getElementById('importSizeHint');
   const exportPngBtn = document.getElementById('exportPngBtn');
+  const headerExportPngBtn = document.getElementById('headerExportPngBtn');
   const showGrid10 = document.getElementById('showGrid10');
   const showRgbValues = document.getElementById('showRgbValues');
   const showNumbers = document.getElementById('showNumbers');
@@ -3348,6 +3350,9 @@
   }
 
   // --- Export als PNG ---
+  if (headerExportPngBtn) {
+    headerExportPngBtn.addEventListener('click', () => exportPngBtn.click());
+  }
   exportPngBtn.addEventListener('click', () => {
     // Falls ein Hintergrundbild gesetzt UND aktuell sichtbar ist, muss es
     // erst geladen werden (Data-URL -> Image), bevor der Rest gezeichnet
