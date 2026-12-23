@@ -455,6 +455,18 @@ body {
 }
 .panel.is-collapsed .panel__icons { display: flex; }
 
+.color-picker-wrap--collapsed {
+  display: none;
+}
+.panel.is-collapsed .color-picker-wrap--collapsed {
+  display: inline-flex;
+  margin: 10px 0 -20px 5px;
+}
+.panel.is-collapsed .color-picker-wrap--collapsed[data-dmc-tooltip]:not([data-dmc-tooltip=""])::after {
+  top: calc(100% + 6px);
+  left: -4px;
+  z-index: 40;
+}
 .color-picker-collapsed {
   display: none;
 }
@@ -462,7 +474,7 @@ body {
   display: block;
   width: 27px;
   height: 27px;
-  margin: 10px 0 -20px 5px;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--line-bold);
   border-radius: 50%;

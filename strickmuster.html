@@ -149,7 +149,9 @@
 
       <div class="panel__scroll" id="panelScroll">
 
-        <input type="color" id="colorPickerCollapsed" class="color-picker-collapsed" value="#effcff" title="Aktuelle Farbe" data-i18n-title="current_color_label" aria-label="Aktuelle Farbe" data-i18n-aria-label="current_color_label">
+        <span class="color-picker-wrap color-picker-wrap--collapsed" id="colorPickerCollapsedWrap">
+          <input type="color" id="colorPickerCollapsed" class="color-picker-collapsed" value="#effcff" aria-label="Aktuelle Farbe" data-i18n-aria-label="current_color_label">
+        </span>
 
         <nav class="panel__icons" id="panelIcons" aria-label="Eingeklappte Seitenleiste" data-i18n-aria-label="panel_icons_aria">
           <button type="button" class="icon-btn" data-target="group-werkzeuge" title="Werkzeuge" data-i18n-title="icon_werkzeuge_title" aria-label="Werkzeuge anzeigen" data-i18n-aria-label="icon_werkzeuge_aria">
@@ -477,7 +479,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.5.4';
+  const APP_VERSION = '1.5.5';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -1341,14 +1343,14 @@
   });
 
   const colorPickerWrap = document.getElementById('colorPickerWrap');
+  const colorPickerCollapsedWrap = document.getElementById('colorPickerCollapsedWrap');
   function updateColorPickerTooltip() {
     const entry = (typeof nearestDmcEntry === 'function') ? nearestDmcEntry(colorPicker.value) : null;
     const code = (entry && entry.code != null) ? String(entry.code) : '';
-    if (colorPickerWrap) {
-      colorPickerWrap.dataset.dmcTooltip = code;
-    }
+    if (colorPickerWrap) colorPickerWrap.dataset.dmcTooltip = code;
+    if (colorPickerCollapsedWrap) colorPickerCollapsedWrap.dataset.dmcTooltip = code;
     if (colorPicker) colorPicker.removeAttribute('title');
-    if (colorPickerCollapsed) colorPickerCollapsed.title = code;
+    if (colorPickerCollapsed) colorPickerCollapsed.removeAttribute('title');
   }
 
   function updatePaletteActiveState() {
