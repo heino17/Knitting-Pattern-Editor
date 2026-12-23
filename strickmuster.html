@@ -58,6 +58,7 @@
       </div>
     </div>
     <div class="header-undo-redo header-undo-redo--sidebar-open" id="headerSidebarUndoRedo" role="group" aria-label="Rückgängig / Wiederherstellen" data-i18n-aria-label="header_undo_redo_aria" hidden>
+      <a href="edit_dmc_colors.html" id="headerEditDmcColorsLink" class="header-undo-redo__btn header-undo-redo__btn--link" target="dmc-color-editor" title="DMC-Farbtabelle bearbeiten" data-i18n-title="edit_dmc_colors_link_title" aria-label="DMC-Farbtabelle bearbeiten" data-i18n-aria-label="edit_dmc_colors_link_title"><span aria-hidden="true">✏️</span></a>
       <button type="button" id="headerSidebarUndoBtn" class="header-undo-redo__btn" disabled title="Strg+Z" data-i18n-title="undo_title" aria-label="Rückgängig" data-i18n-aria-label="undo_btn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -479,7 +480,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.6.0';
+  const APP_VERSION = '1.6.1';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -637,6 +638,7 @@
   const importSnapPalette = document.getElementById('importSnapPalette');
   const importSnapDmc = document.getElementById('importSnapDmc');
   const editDmcColorsLink = document.getElementById('editDmcColorsLink');
+  const headerEditDmcColorsLink = document.getElementById('headerEditDmcColorsLink');
   const importSizeHint = document.getElementById('importSizeHint');
   const exportPngBtn = document.getElementById('exportPngBtn');
   const showGrid10 = document.getElementById('showGrid10');
@@ -1566,13 +1568,17 @@
   // neuen Tab kappen, wodurch der Browser den benannten Tab nicht mehr
   // wiederfindet und stattdessen jedes Mal einen neuen öffnet.
   function updateEditDmcColorsLinkHref() {
-    if (!editDmcColorsLink) return;
-    editDmcColorsLink.href = 'edit_dmc_colors.html?lang=' + encodeURIComponent(currentLang);
+    const href = 'edit_dmc_colors.html?lang=' + encodeURIComponent(currentLang);
+    if (editDmcColorsLink) editDmcColorsLink.href = href;
+    if (headerEditDmcColorsLink) headerEditDmcColorsLink.href = href;
   }
   if (editDmcColorsLink) {
     editDmcColorsLink.addEventListener('click', (e) => e.stopPropagation());
-    updateEditDmcColorsLinkHref();
   }
+  if (headerEditDmcColorsLink) {
+    headerEditDmcColorsLink.addEventListener('click', (e) => e.stopPropagation());
+  }
+  updateEditDmcColorsLinkHref();
 
   paletteAddBtn.addEventListener('click', () => addToPalette(paletteNewColor.value));
   paletteAddGridColorsBtn.addEventListener('click', addGridColorsToPalette);

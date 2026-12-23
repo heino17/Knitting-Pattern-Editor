@@ -181,6 +181,7 @@ body {
 .header-undo-redo__btn:disabled { opacity: 0.35; cursor: default; }
 .header-undo-redo__btn:disabled:hover { background: #fff; color: var(--ink-soft); }
 .header-undo-redo__btn--file { cursor: pointer; }
+.header-undo-redo__btn--link { text-decoration: none; }
 
 .lang-select {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
