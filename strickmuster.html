@@ -491,7 +491,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.7.0';
+  const APP_VERSION = '1.7.1';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -1474,6 +1474,7 @@
     const hiddenCount = paletteColors.length - visibleColors.length;
 
     paletteGrid.innerHTML = '';
+    paletteGrid.classList.toggle('palette-grid--paged', paletteColors.length > PALETTE_VISIBLE_MAX);
     if (!paletteColors.length) {
       const hint = document.createElement('p');
       hint.className = 'palette-empty-hint';

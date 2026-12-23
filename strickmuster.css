@@ -1425,6 +1425,12 @@ input[type="color"] {
   margin: 10px 0 4px;
   min-height: 22px;
 }
+/* Bei mehr als 49 Farben (mehrere Seiten) feste 7×7-Höhe beibehalten,
+   damit die Blätter-Pfeile auf der letzten, kürzeren Seite nicht springen. */
+.palette-grid--paged {
+  min-height: calc(7 * 24px + 6 * 6px);
+  align-content: flex-start;
+}
 
 .palette-swatch {
   position: relative;
