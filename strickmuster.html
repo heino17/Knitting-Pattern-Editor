@@ -463,7 +463,7 @@
   </main>
 
   <footer class="app-footer">
-    <span><span data-i18n="footer_before">(C) 2026</span> <a style="color: #000 !important;" target="_blank" href="https://github.com/heino17/Knitting-Pattern-Editor">heino17</a> <span id="appVersionTag" style="opacity: 0.65; font-size: 0.85em;"></span> <span data-i18n="footer_after">· strickmuster.html · lokal im Browser, keine Serververbindung nötig</span></span>
+    <span><span data-i18n="footer_before">(C) 2026</span> <button type="button" id="updateCheckOpenBtn" class="app-footer__author-btn" title="Nach Updates suchen" data-i18n-title="update_check_title">heino17</button> <span id="appVersionTag" style="opacity: 0.65; font-size: 0.85em;"></span> <span data-i18n="footer_after">· strickmuster.html · lokal im Browser, keine Serververbindung nötig – Update-Suche nur auf Wunsch</span></span>
   </footer>
 
   <div class="modal-overlay" id="dmcNamesModalOverlay" hidden>
@@ -486,12 +486,38 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="updateModalOverlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+      <div class="modal__header">
+        <h2 id="updateModalTitle" data-i18n="update_modal_title">Updates</h2>
+        <button type="button" id="updateModalCloseBtn" class="modal__close" aria-label="Schließen" data-i18n-aria-label="update_modal_close_aria">✕</button>
+      </div>
+      <p class="panel__note" data-i18n="update_modal_intro">Dieses Programm läuft komplett lokal. Es sucht nur nach Updates, wenn du auf den Knopf unten klickst.</p>
+      <p class="dmc-names-meta" id="updateCurrentVersionLabel"></p>
+      <div class="modal__body">
+        <p class="update-result" id="updateResultText" hidden></p>
+        <div class="update-instructions" id="updateInstructions" hidden>
+          <p class="update-instructions__title" data-i18n="update_instructions_title">So aktualisierst du:</p>
+          <ol class="update-instructions__list">
+            <li data-i18n="update_step1">Lade auf der verlinkten GitHub-Seite (Tags) den „Quellcode“ (ZIP) der neuen Version herunter.</li>
+            <li data-i18n="update_step2">Entpacke die ZIP-Datei und ersetze damit die vorhandenen Dateien im Programmordner.</li>
+            <li data-i18n="update_step3">Behalte deine eigene dmc_colors.js (deine active/inactive-Einstellungen) – nicht überschreiben.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button type="button" id="updateCheckBtn" class="btn" data-i18n="update_check_btn">Nach Updates suchen</button>
+        <a class="btn" id="updateTagsLink" href="https://github.com/heino17/Knitting-Pattern-Editor/tags" target="_blank" rel="noopener" data-i18n="update_open_tags_btn">GitHub-Tags öffnen</a>
+      </div>
+    </div>
+  </div>
+
 <script>
 (() => {
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.8.0';
+  const APP_VERSION = '1.9.0';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -680,6 +706,13 @@
   const paletteImportInput = document.getElementById('paletteImportInput');
   const paletteClearBtn = document.getElementById('paletteClearBtn');
   const paletteDmcNamesBtn = document.getElementById('paletteDmcNamesBtn');
+  const updateCheckOpenBtn = document.getElementById('updateCheckOpenBtn');
+  const updateModalOverlay = document.getElementById('updateModalOverlay');
+  const updateModalCloseBtn = document.getElementById('updateModalCloseBtn');
+  const updateCheckBtn = document.getElementById('updateCheckBtn');
+  const updateCurrentVersionLabel = document.getElementById('updateCurrentVersionLabel');
+  const updateResultText = document.getElementById('updateResultText');
+  const updateInstructions = document.getElementById('updateInstructions');
   const dmcNamesModalOverlay = document.getElementById('dmcNamesModalOverlay');
   const dmcNamesModalCloseBtn = document.getElementById('dmcNamesModalCloseBtn');
   const dmcNamesList = document.getElementById('dmcNamesList');
@@ -3171,6 +3204,117 @@
       closeDmcNamesModal();
     }
   });
+
+  // --- Update-Suche (nur auf ausdrücklichen Klick, nie automatisch) ---
+  // Öffnet per Footer-Knopf "heino17" ein Modal. Erst der Knopf
+  // "Nach Updates suchen" im Modal lädt die APP_VERSION aus dem
+  // GitHub-main-Zweig und vergleicht sie mit der hier laufenden Version.
+  // Offline/fehlerhaft bleibt die App unverändert lauffähig (file://-offline
+  // ist der Normalfall, die Prüfung ist ein optionales Extra).
+  const UPDATE_VERSION_URL = 'https://raw.githubusercontent.com/heino17/Knitting-Pattern-Editor/main/strickmuster.html';
+
+  function parseVersionParts(version) {
+    return String(version || '').trim().replace(/^v/, '').split('.')
+      .map((part) => parseInt(part, 10) || 0);
+  }
+
+  function isNewerVersion(candidate, current) {
+    const a = parseVersionParts(candidate);
+    const b = parseVersionParts(current);
+    const len = Math.max(a.length, b.length);
+    for (let i = 0; i < len; i++) {
+      if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+    }
+    return false;
+  }
+
+  function setUpdateResult(kind, latestVersion) {
+    // kind: '' (leer/zurücksetzen), 'checking', 'available', 'current', 'error'
+    if (!updateResultText) return;
+    if (updateInstructions) updateInstructions.hidden = kind !== 'available';
+    if (!kind) {
+      updateResultText.hidden = true;
+      updateResultText.textContent = '';
+      return;
+    }
+    updateResultText.hidden = false;
+    if (kind === 'checking') {
+      updateResultText.textContent = t('update_checking_msg');
+    } else if (kind === 'available') {
+      updateResultText.textContent = t('update_available_msg')
+        .replace('{latest}', latestVersion)
+        .replace('{current}', APP_VERSION);
+    } else if (kind === 'current') {
+      updateResultText.textContent = t('update_current_msg').replace('{current}', APP_VERSION);
+    } else {
+      updateResultText.textContent = t('update_error_msg');
+    }
+  }
+
+  function refreshUpdateCurrentVersionLabel() {
+    if (updateCurrentVersionLabel) {
+      updateCurrentVersionLabel.textContent = t('update_current_version_label')
+        .replace('{current}', APP_VERSION);
+    }
+  }
+
+  function openUpdateModal() {
+    refreshUpdateCurrentVersionLabel();
+    setUpdateResult('');
+    if (updateModalOverlay) updateModalOverlay.hidden = false;
+    if (updateCheckBtn) updateCheckBtn.focus();
+  }
+
+  function closeUpdateModal() {
+    if (updateModalOverlay) updateModalOverlay.hidden = true;
+  }
+
+  async function checkForUpdates() {
+    if (!updateCheckBtn) return;
+    updateCheckBtn.disabled = true;
+    setUpdateResult('checking');
+    try {
+      // Zeitstempel im Dateinamen der URL, damit GitHub-raw/CDN-Caches die
+      // frisch gepushte Datei nicht als alte Version ausliefern.
+      const url = UPDATE_VERSION_URL + '?t=' + Date.now();
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response || !response.ok) throw new Error('HTTP ' + (response ? response.status : 'no response'));
+      const html = await response.text();
+      const match = html.match(/const APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+      const latest = match ? match[1].trim() : '';
+      if (!latest) throw new Error('APP_VERSION not found');
+      if (isNewerVersion(latest, APP_VERSION)) {
+        setUpdateResult('available', latest);
+      } else {
+        setUpdateResult('current');
+      }
+    } catch (err) {
+      setUpdateResult('error');
+    } finally {
+      updateCheckBtn.disabled = false;
+      updateCheckBtn.focus();
+    }
+  }
+
+  if (updateCheckOpenBtn) {
+    updateCheckOpenBtn.addEventListener('click', openUpdateModal);
+  }
+  if (updateModalCloseBtn) {
+    updateModalCloseBtn.addEventListener('click', closeUpdateModal);
+  }
+  if (updateModalOverlay) {
+    updateModalOverlay.addEventListener('click', (e) => {
+      if (e.target === updateModalOverlay) closeUpdateModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && updateModalOverlay && !updateModalOverlay.hidden) {
+      closeUpdateModal();
+    }
+  });
+  if (updateCheckBtn) {
+    updateCheckBtn.addEventListener('click', checkForUpdates);
+  }
 
   if (dmcNamesCopyBtn) {
     dmcNamesCopyBtn.addEventListener('click', async () => {

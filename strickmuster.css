@@ -1231,6 +1231,47 @@ input[type="color"] {
   color: var(--ink-soft);
 }
 
+/* "heino17" im Footer öffnet die Update-Suche - als Knopf gestaltet,
+   damit es nicht wie ein externer Link aussieht (Ziel ist ein Modal). */
+.app-footer__author-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.app-footer__author-btn:hover { color: var(--wine); }
+
+/* Update-Modal: Ergebnistext + Anleitung (nur bei neuerer Version sichtbar) */
+.update-result {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.update-instructions {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+.update-instructions__title {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--wine-dark);
+}
+.update-instructions__list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* Der GitHub-Tags-Link im Modal-Fuß soll wie ein .btn aussehen,
+   die .btn-Regel setzt width:100% - im Footer nebeneinander aufheben. */
+.modal__footer .btn { width: auto; text-decoration: none; }
+
 /* ---------- Responsiv ---------- */
 
 @media (max-width: 780px) {
@@ -1685,7 +1726,7 @@ input[type="color"] {
 }
 .modal__header h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.5rem;
   color: var(--wine-dark);
 }
 .modal__close {
@@ -1703,11 +1744,13 @@ input[type="color"] {
 .modal .panel__note {
   padding: 0 18px;
   margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 .dmc-names-meta {
   padding: 0 18px;
   margin: 0 0 6px;
-  font-size: 0.8rem;
+  font-size: 14px;
   color: var(--ink-soft, #6b6255);
 }
 .modal__body {
@@ -1748,7 +1791,7 @@ input[type="color"] {
 }
 .dmc-names-list .dmc-info {
   min-width: 0;
-  font-size: 0.85rem;
+  font-size: 14px;
 }
 .dmc-names-list .dmc-code {
   font-weight: 600;

@@ -80,6 +80,7 @@ Die Standard-Sprache kann in Datei [lang.js](lang.js) festgelegt werden
 - Ein- und ausklappbare Seitenleiste sowie Kopfbereich für mehr Platz auf kleinen Bildschirmen  
 - Beim ersten Öffnen ist zunächst nur die Sektion „Farbtabelle" aufgeklappt, alle anderen Sidebar-Sektionen starten eingeklappt für einen übersichtlicheren Einstieg; einmal individuell angepasste Auf-/Zuklapp-Einstellungen werden weiterhin gemerkt  
 - Responsives Layout, funktioniert auch auf schmaleren Fenstern/Tablets  
+- **Update-Suche (nur auf Wunsch)**: Ein Klick auf "heino17" im Footer öffnet ein kleines Fenster; erst der Knopf "Nach Updates suchen" darin kontaktiert GitHub und vergleicht die Version – automatisch oder offline passiert nichts. Liegt eine neuere Version vor, zeigt das Fenster eine kurze Aktualisierungs-Anleitung mit Link zur GitHub-Tags-Seite (dort die ZIP herunterladen und die vorhandenen Dateien damit überschreiben, die eigene `dmc_colors.js` behalten)  
 
 ## Technik
 
@@ -184,6 +185,7 @@ The default language can be set in the [lang.js](lang.js) file
 - Collapsible sidebar and header area for more space on small screens  
 - On first launch, only the "Color Table" section starts expanded; all other sidebar sections start collapsed for a cleaner starting point; once you customize the expand/collapse state yourself, your choice is remembered  
 - Responsive layout, works well on narrow windows/tablets  
+- **Update check (on request only)**: clicking "heino17" in the footer opens a small dialog; only clicking "Check for updates" there contacts GitHub and compares the version – nothing happens automatically or while offline. If a newer version exists, the dialog shows short update instructions with a link to the GitHub tags page (download the ZIP there and overwrite the existing files, keeping your own `dmc_colors.js`)  
 
 ## **Technology**
 
