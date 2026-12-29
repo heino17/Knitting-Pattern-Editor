@@ -68,7 +68,8 @@ Die Standard-Sprache kann in Datei [lang.js](lang.js) festgelegt werden
 - Sitzt in der Sidebar als eigene Gruppe ("Farbtabelle") und zusätzlich als kompakter Streifen im Header  
 - **Befüllen**: Pipette-Knopf "Aus Raster aufnehmen" + Klick auf eine Masche, oder manuell per Farbwähler + "Zur Farbtabelle hinzufügen"; wächst dynamisch bis maximal 49 Farben; auch die Farbe Weiß kann aufgenommen werden  
 - **Nutzen**: Klick auf eine Farbe aktiviert sie sofort im Stift; kleines "×" (beim Hover) entfernt eine Farbe aus der Sidebar-Tabelle  
-- **Sortieren**: Farbfelder per Ziehen frei in die gewünschte Reihenfolge bringen (Maus oder Touch), wirkt sich gleichzeitig auf Sidebar- und Header-Ansicht aus  
+- **Sortieren**: Farbfelder per Ziehen frei in die gewünschte Reihenfolge bringen (Maus oder Touch), wirkt sich gleichzeitig auf Sidebar- und Header-Ansicht aus
+- **Automatisch in DMC-Reihenfolge**: "Alle Rasterfarben übernehmen" sortiert die neuen Farben – und danach die gesamte Farbtabelle – in der Reihenfolge aus `dmc_colors.js` (nur die Position zählt, `active: true/false` ist dafür egal). Farben, die nicht in der DMC-Tabelle stehen, landen am Ende in ihrer bisherigen Reihenfolge. Manuelles Umsortieren per Ziehen bleibt möglich, bis zum nächsten Übernehmen der Rasterfarben  
 - **Speichern/Laden**: eigene `Farbtabelle.json` exportier- und importierbar (unabhängig vom Muster), zusätzlich automatische Sicherung im Browser (localStorage)  
 - Bewusst **nicht** Teil von Undo/Redo oder der Muster-`.json` – bleibt musterunabhängig über mehrere Muster hinweg erhalten  
 - **Export** der aktuellen Farbtabelle als DMC-Namensliste, der, oder der ähnlichsten Farben unter den DMC-Farben  
@@ -171,7 +172,8 @@ The default language can be set in the [lang.js](lang.js) file
 - Sits in the sidebar as its own group ("Color Table") and additionally as a compact strip in the header  
 - **Filling it**: eyedropper button "Pick from grid" + click a stitch, or manually via the color picker + "Add to color table"; grows dynamically up to a maximum of 49 colors; white can be added too  
 - **Using it**: clicking a color in the sidebar palette or header strip activates it immediately in the pen tool; a small "×" (shown on hover) removes a single color from the sidebar table  
-- **Reordering**: drag color swatches freely into the order you want (mouse or touch), reflected simultaneously in both the sidebar and header view  
+- **Reordering**: drag color swatches freely into the order you want (mouse or touch), reflected simultaneously in both the sidebar and header view
+- **Automatically in DMC order**: "Add all grid colors" sorts the new colors – and then the whole palette – into the order from `dmc_colors.js` (only the position counts, `active: true/false` does not matter here). Colors that are not in the DMC table end up at the end in their previous order. Manually reordering by dragging remains possible until the next time grid colors are added  
 - **Save/Load**: a dedicated `Farbtabelle.json` file can be exported and imported (independent of the pattern), and the palette is also automatically preserved in the browser (localStorage)  
 - Deliberately **not** part of undo/redo or the pattern `.json` – it's a pattern-independent, personal collection that stays consistent across multiple patterns  
 - **Export** the current color chart as a list of DMC names, or the most similar colors among the DMC colors  
