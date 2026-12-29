@@ -491,7 +491,7 @@
   // --- App-Version ---
   // Bei jedem inhaltlichen Update hochzählen (SemVer: MAJOR.MINOR.PATCH).
   // Wird im Footer neben "heino17" angezeigt.
-  const APP_VERSION = '1.7.1';
+  const APP_VERSION = '1.8.0';
   document.getElementById('appVersionTag').textContent = 'v' + APP_VERSION;
 
   // --- i18n ---
@@ -1151,14 +1151,65 @@
     return result;
   }
 
-  // Übernimmt alle Rasterfarben in die Farbtabelle, bis die 49er-Obergrenze
+  // Rang jeder Farbe nach der Reihenfolge in dmc_colors.js (DMC_COLORS):
+  // allein die Position in der Liste zählt - ob eine Farbe dort "active"
+  // ist oder nicht, ist für die Reihenfolge egal (das Flag steuert nur das
+  // Einrasten beim Bild-Import). Farben, die nicht in dmc_colors.js stehen,
+  // bekommen den Rang Infinity und landen damit am Ende der Farbtabelle.
+  // Wird dmc_colors.js nicht geladen, ist die Liste leer und die Sortierung
+  // bleibt wirkungslos - dann gilt weiter die bisherige Auftauch-Reihenfolge.
+  let paletteOrderRank = null; // Map: Hex (kleingeschrieben) -> Index in DMC_COLORS
+
+  function getPaletteOrderRank() {
+    if (!paletteOrderRank) {
+      paletteOrderRank = new Map();
+      const list = (typeof DMC_COLORS !== 'undefined') ? DMC_COLORS : [];
+      list.forEach((c, i) => {
+        if (c && typeof c.hex === 'string') {
+          const hex = c.hex.toLowerCase();
+          if (!paletteOrderRank.has(hex)) paletteOrderRank.set(hex, i);
+        }
+      });
+    }
+    return paletteOrderRank;
+  }
+
+  // Sortiert die Farbtabelle stabil nach dem DMC-Rang (siehe oben): Farben
+  // mit Rang stehen in dmc_colors.js-Reihenfolge vorne, Farben ohne Rang
+  // behalten ihre bisherige Reihenfolge und landen am Ende. Array.prototype
+  // .sort ist in modernen Browsern stabil, daher bleibt die relative
+  // Reihenfolge der ranglosen Farben erhalten.
+  function sortPaletteByDmcOrder() {
+    const rank = getPaletteOrderRank();
+    if (rank.size === 0) return; // ohne dmc_colors.js kein Sortieren
+    paletteColors.sort((a, b) => {
+      const ra = rank.get(String(a).toLowerCase());
+      const rb = rank.get(String(b).toLowerCase());
+      return (ra === undefined ? Infinity : ra) - (rb === undefined ? Infinity : rb);
+    });
+  }
+
+  // Übernimmt alle Rasterfarben in die Farbtabelle, bis die 454er-Obergrenze
   // erreicht ist. Bereits vorhandene Farben werden übersprungen, keine
-  // Duplikate. Meldet per Toast/Alert, falls nicht alle Farben Platz fanden.
+  // Duplikate. Die neuen Farben werden - wie danach die ganze Farbtabelle -
+  // in der Reihenfolge aus dmc_colors.js einsortiert (siehe oben).
+  // Meldet per Alert, falls nicht alle Farben Platz fanden.
   function addGridColorsToPalette() {
     const gridColors = collectGridColors();
     if (gridColors.length === 0) {
       alert(t('palette_add_grid_colors_empty_msg'));
       return;
+    }
+
+    // Neue Farben zuerst in DMC-Reihenfolge bringen, damit bei voller
+    // Farbtabelle die vorderen DMC-Farben die Plätze bekommen.
+    const rank = getPaletteOrderRank();
+    if (rank.size > 0) {
+      gridColors.sort((a, b) => {
+        const ra = rank.get(String(a).toLowerCase());
+        const rb = rank.get(String(b).toLowerCase());
+        return (ra === undefined ? Infinity : ra) - (rb === undefined ? Infinity : rb);
+      });
     }
 
     const existing = new Set(paletteColors.map(c => c.toLowerCase()));
@@ -1178,6 +1229,7 @@
     }
 
     if (added > 0) {
+      sortPaletteByDmcOrder();
       savePaletteToStorage();
       jumpPaletteViewToNewest();
       renderPalette();
